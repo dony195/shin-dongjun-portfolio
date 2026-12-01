@@ -446,7 +446,7 @@
     if (totalOutput) totalOutput.textContent = pad(count);
     if (prevButton) prevButton.disabled = !count;
     if (nextButton) nextButton.disabled = !count;
-    const spacing = stage.clientWidth * (innerWidth <= 760 ? .47 : .31);
+    const spacing = stage.clientWidth * (innerWidth <= 760 ? .34 : .225);
     visibleCards.forEach((item, position) => {
       const offset = normalizeDistance(position);
       const depth = offset === 0 ? 60 : -120 * Math.abs(offset);
@@ -454,7 +454,7 @@
       const scale = offset === 0 ? 1 : .82;
       const shift = offset * spacing;
       item.element.style.transform = `translateX(calc(-50% + ${shift}px)) translateY(-50%) translateZ(${depth}px) rotateY(${turn}deg) scale(${scale})`;
-      item.element.style.opacity = offset === 0 ? '1' : '.55';
+      item.element.style.opacity = '1';
       item.element.style.zIndex = String(offset === 0 ? 10 : Math.max(1, 10 - Math.abs(offset)));
       item.element.style.visibility = 'visible';
       item.element.style.pointerEvents = 'auto';
