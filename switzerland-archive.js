@@ -146,6 +146,11 @@
 
   const pad = (value) => String(value).padStart(2, '0');
   const categoryName = (category) => ({ '2d-design': '2D DESIGN', video: 'VIDEO', projects: 'PROJECTS' }[category] || 'PROJECTS');
+  const toolOptions = ['#Photoshop', '#Illustrator', '#Premiere Pro', '#After Effects', '#InDesign', '#Canva', '#MiriCanvas', '#Figma', '#Blender 3D', '#Notion', '#생성형 AI'];
+  const normalizeToolTag = (value) => {
+    const name = String(value || '').trim().replace(/^#+/, '').toLocaleLowerCase();
+    return toolOptions.find((tool) => tool.slice(1).toLocaleLowerCase() === name) || '';
+  };
   const setStatus = (message) => { if (adminStatus) adminStatus.textContent = message; };
   const updateAdminAccess = () => {
     if (authButton) authButton.textContent = currentUser ? '로그아웃' : 'Supabase 로그인';
@@ -515,7 +520,11 @@
     const toolsTerm = document.createElement('dt'); toolsTerm.textContent = 'TOOLS';
     const toolsValue = document.createElement('dd');
     toolsValue.className = 'archive-tool-tags';
-    (project.tools.length ? project.tools : ['—']).forEach((tool) => { const tag = document.createElement('span'); tag.textContent = tool; toolsValue.append(tag); });
+    (project.tools.length ? project.tools : ['—']).forEach((tool) => {
+      const tag = document.createElement('span');
+      tag.textContent = tool === '—' ? tool : normalizeToolTag(tool) || `#${String(tool).replace(/^#+/, '')}`;
+      toolsValue.append(tag);
+    });
     facts.append(periodTerm, periodValue, toolsTerm, toolsValue);
     copy.append(number, title, description, facts);
     const linkUrl = safeExternalUrl(project.link);
@@ -589,13 +598,32 @@
     fileLabel.append(uploadName);
     const periodStart = document.createElement('input'); periodStart.type = 'date'; periodStart.value = existing?.periodStart || '';
     const periodEnd = document.createElement('input'); periodEnd.type = 'date'; periodEnd.value = existing?.periodEnd || '';
-    const toolsInput = document.createElement('input'); toolsInput.type = 'text'; toolsInput.placeholder = 'Premiere Pro, After Effects'; toolsInput.value = existing?.tools.join(', ') || '';
+    const selectedTools = new Set((existing?.tools || []).map(normalizeToolTag).filter(Boolean));
+    const toolsField = document.createElement('div'); toolsField.className = 'archive-editor-field'; toolsField.dataset.field = 'tools';
+    const toolsLabel = document.createElement('span'); toolsLabel.id = 'archive-tools-label'; toolsLabel.textContent = 'TOOLS · 작업 프로그램';
+    const toolsPicker = document.createElement('div'); toolsPicker.className = 'archive-tool-picker';
+    toolsPicker.setAttribute('role', 'group'); toolsPicker.setAttribute('aria-labelledby', toolsLabel.id);
+    toolOptions.forEach((tool) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'archive-tool-option'; button.textContent = tool;
+      button.setAttribute('aria-pressed', String(selectedTools.has(tool)));
+      if (selectedTools.has(tool)) button.classList.add('is-selected');
+      button.addEventListener('click', () => {
+        if (selectedTools.has(tool)) selectedTools.delete(tool); else selectedTools.add(tool);
+        const selected = selectedTools.has(tool);
+        button.classList.toggle('is-selected', selected);
+        button.setAttribute('aria-pressed', String(selected));
+      });
+      toolsPicker.append(button);
+    });
+    const toolsHint = document.createElement('small'); toolsHint.textContent = '복수 선택할 수 있습니다.';
+    toolsField.append(toolsLabel, toolsPicker, toolsHint);
     const linkInput = document.createElement('input'); linkInput.type = 'url'; linkInput.placeholder = 'https://'; linkInput.value = existing?.link || '';
     grid.append(
       field('TITLE', 'title', titleInput), field('CATEGORY', 'category', categoryInput),
       field('MEDIA TYPE', 'type', typeInput), field('MEDIA PATH', 'source', sourceInput),
       fileLabel, mediaPreview, field('START DATE', 'periodStart', periodStart), field('END DATE', 'periodEnd', periodEnd),
-      field('DESCRIPTION', 'description', descriptionInput), field('TOOLS · comma separated', 'tools', toolsInput),
+      field('DESCRIPTION', 'description', descriptionInput), toolsField,
       field('EXTERNAL LINK', 'link', linkInput)
     );
     const actions = document.createElement('div'); actions.className = 'archive-editor-actions';
@@ -653,7 +681,7 @@
           category: categoryInput.value, type: typeInput.value,
           label: `${categoryName(categoryInput.value)} · ${typeInput.value === 'image' ? 'IMAGE' : 'MOTION'}`,
           periodStart: periodStart.value, periodEnd: periodEnd.value,
-          tools: toolsInput.value.split(',').map((tool) => tool.trim()).filter(Boolean),
+          tools: toolOptions.filter((tool) => selectedTools.has(tool)),
           link: linkInput.value.trim(),
           source: selectedFile || keepOldLocalUpload ? '' : keepOldCloudUpload ? currentExisting.source : enteredSource,
           storagePath: keepOldCloudUpload ? currentExisting.storagePath : '',
