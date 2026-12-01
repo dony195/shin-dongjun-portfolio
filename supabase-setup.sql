@@ -13,6 +13,7 @@ create table if not exists public.projects (
   category text not null default 'projects' check (category in ('2d-design', 'video', 'projects')),
   label text not null default '',
   description text not null default '',
+  role text not null default '',
   period_start date,
   period_end date,
   tools text[] not null default '{}',
@@ -25,6 +26,8 @@ create table if not exists public.projects (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.projects add column if not exists role text not null default '';
 
 alter table public.projects enable row level security;
 alter table public.portfolio_admins enable row level security;

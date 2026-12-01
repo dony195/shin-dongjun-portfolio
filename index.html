@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://commons.wikimedia.org">
   <link rel="preload" as="image" href="https://commons.wikimedia.org/wiki/Special:FilePath/Leonardo_DiCaprio.jpeg">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@300;400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
@@ -19,6 +20,7 @@
   <script src="./cinema-effects.js" defer></script>
 </head>
 <body>
+  <div class="film-grain-overlay" aria-hidden="true"></div>
   <header class="audio-dock" aria-label="Background music controls">
     <button class="sound-toggle" id="soundToggle" type="button" aria-label="배경음악 재생 또는 일시정지">SOUND READY</button>
     <button class="volume-toggle" id="volumeToggle" type="button" aria-label="볼륨 조절 열기" aria-expanded="false">
@@ -138,7 +140,7 @@
                   </div>
                   <div class="profile-info-block">
                     <span>INTERESTS</span>
-                    <p>모션그래픽, 영상편집, 타이포그래피, #여행영상</p>
+                    <p>모션그래픽, 영상편집, 타이포그래피, 여행영상</p>
                   </div>
                   <div class="profile-info-block">
                     <span>HOBBIES</span>
@@ -210,25 +212,22 @@
           <section class="scene-page scene-page--brand" data-scene-page="4" aria-labelledby="pageHachiTitle" hidden>
             <p class="scene-index">05 <span>TAIPEI</span></p>
             <div class="hachi-page-layout">
-              <div class="hachi-specimen" role="img" aria-label="HACHI 브랜드 행택을 모티프로 한 그래픽 전시">
-                <div class="hachi-specimen-sheet hachi-specimen-sheet--back" aria-hidden="true"><img src="./assets/hachi.png" alt=""></div>
-                <div class="hachi-brand-tag" aria-hidden="true">
-                  <span class="hachi-tag-hole"></span>
-                  <strong>HACHI</strong>
-                  <i></i>
+              <div class="hachi-specimen" data-active-phase="0" role="group" aria-label="HACHI 브랜드 프로젝트 이미지와 설명">
+                <img class="hachi-logo-image" src="./assets/hachi.png" alt="HACHI 브랜드 로고와 무한을 뜻하는 기호">
+                <div class="hachi-planning-note" aria-live="polite">
+                  <span>PLANNING NOTE</span>
+                  <p>브랜드 로고와 의류 사입, 제품 상세페이지까지 준비한 과정을 정리했습니다.</p>
                 </div>
                 <span class="hachi-specimen-shadow" aria-hidden="true"></span>
               </div>
               <div class="hachi-study">
                 <h2 id="pageHachiTitle">HACHI</h2>
-                <p class="hachi-introduction">실제 운영 전 단계까지 준비했던<br>개인 의류 브랜드 기획입니다.</p>
+                <p class="hachi-introduction">개인 의류 브랜드를 기획했던 경험이 있습니다.</p>
                 <div class="hachi-process" role="group" aria-label="HACHI 브랜드 준비 과정">
                   <button class="hachi-process-step is-selected" type="button" data-brand-phase="0" aria-pressed="true"><span>01</span><strong>BRAND & LOGO</strong></button>
                   <button class="hachi-process-step" type="button" data-brand-phase="1" aria-pressed="false"><span>02</span><strong>PLANNING</strong></button>
-                  <button class="hachi-process-step" type="button" data-brand-phase="2" aria-pressed="false"><span>03</span><strong>APPAREL SOURCING</strong></button>
-                  <button class="hachi-process-step" type="button" data-brand-phase="3" aria-pressed="false"><span>04</span><strong>PRODUCT PAGE</strong></button>
+                  <button class="hachi-process-step" type="button" data-brand-phase="2" aria-pressed="false"><span>03</span><strong>PRODUCT PAGE</strong></button>
                 </div>
-                <p class="hachi-phase-description" id="hachiPhaseDescription" aria-live="polite">브랜드명 HACHI를 정하고, 로고 방향을 기획했습니다.</p>
               </div>
             </div>
           </section>
@@ -243,13 +242,13 @@
               </div>
               <div class="contact-details">
                 <a href="tel:01028377994"><span>PHONE</span><strong>010-2837-7994</strong></a>
-                <a href="mailto:sdj9511@gmail.com"><span>E-MAIL</span><strong>sdj9511@gmail.com</strong></a>
+                <a href="mailto:sdj9511@gmail.com" data-copy-email="sdj9511@gmail.com"><span>E-MAIL</span><strong>sdj9511@gmail.com</strong></a>
                 <a href="https://www.instagram.com/dongjjun__11/" target="_blank" rel="noreferrer"><span>INSTAGRAM</span><strong>@dongjjun__11</strong></a>
               </div>
               <form class="contact-form" id="contactForm" data-recipient="sdj9511@gmail.com">
                 <label><span>NAME</span><input name="name" autocomplete="name" required placeholder="SHIN DONG JUN"></label>
                 <label><span>EMAIL</span><input name="email" type="email" autocomplete="email" required placeholder="dony195@naver.com"></label>
-                <label class="contact-form-message"><span>MESSAGE</span><textarea name="message" rows="3" required placeholder="Tell me about your project"></textarea></label>
+                <label class="contact-form-message"><span>MESSAGE</span><textarea name="message" rows="3" required placeholder="연락을 기다리겠습니다."></textarea></label>
                 <div class="contact-form-footer">
                   <p class="contact-form-status" id="contactFormStatus" aria-live="polite"></p>
                   <button type="submit">SEND MESSAGE <span aria-hidden="true">↗</span></button>
@@ -282,6 +281,7 @@
       </button>
     </nav>
   </main>
+  <div class="email-copy-toast" id="emailCopyToast" role="status" aria-live="polite" hidden>이메일 주소가 복사되었습니다</div>
   <audio id="siteBgm" preload="auto"></audio>
 </body>
 </html>

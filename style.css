@@ -961,15 +961,13 @@ body.portfolio-entering .portfolio-wordmark {
 .archive-description p { max-width: 230px; margin-bottom: 0; color: rgba(245,243,237,.62); font: 300 12px/1.75 "Manrope", "Noto Sans KR", sans-serif; word-break: keep-all; }
 .hachi-page-layout { display: grid; height: 100%; grid-template-columns: minmax(260px, .9fr) minmax(0, 1.1fr); align-items: center; gap: clamp(36px, 8vw, 120px); padding: 42px 5% 0; }
 .hachi-specimen { position: relative; display: grid; min-height: 390px; place-items: center; perspective: 900px; }
-.hachi-specimen-sheet { position: absolute; width: min(68%, 290px); aspect-ratio: .76; background: rgba(231,228,218,.86); box-shadow: 0 30px 80px rgba(1,7,17,.3); }
-.hachi-specimen-sheet--back { display: grid; width: min(82%, 360px); aspect-ratio: 1.5; place-items: center; overflow: hidden; background: #fff; transform: translate3d(-20px,-8px,-35px) rotate(-11deg) rotateY(10deg); }
-.hachi-specimen-sheet--back img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.hachi-brand-tag { position: relative; z-index: 1; display: flex; width: min(62%, 256px); aspect-ratio: .72; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border: 1px solid rgba(30,35,40,.2); background: linear-gradient(145deg, #f5f0e6, #ddd7c9); color: #111820; box-shadow: 0 35px 72px rgba(0,0,0,.34); transform: translate3d(16px,16px,30px) rotate(7deg) rotateY(-9deg); transition: transform .7s cubic-bezier(.2,.72,.18,1); }
-.hachi-brand-tag::before { position: absolute; top: -58px; left: 50%; width: 1px; height: 58px; background: rgba(240,238,231,.66); content: ""; }
-.hachi-tag-hole { position: absolute; top: 18px; left: calc(50% - 4px); width: 8px; height: 8px; border: 1px solid rgba(28,34,40,.54); border-radius: 50%; }
-.hachi-brand-tag strong { font: 500 clamp(2.4rem, 5vw, 4.4rem)/.9 "Manrope", sans-serif; letter-spacing: .11em; }
-.hachi-brand-tag i { width: 34px; height: 1px; background: rgba(24,31,39,.62); }
+.hachi-logo-image { position: relative; z-index: 1; display: block; width: min(82%, 400px); max-height: 280px; object-fit: contain; filter: drop-shadow(0 28px 34px rgba(0,0,0,.2)); transform: rotate(-2deg); transition: opacity .35s ease, transform .55s cubic-bezier(.2,.72,.18,1); }
+.hachi-planning-note { position: absolute; z-index: 2; left: 50%; bottom: 9%; width: min(84%, 390px); padding: 16px 18px; border: 1px solid rgba(255,255,255,.24); background: rgba(12,24,40,.56); color: rgba(245,243,237,.88); opacity: 0; transform: translate(-50%,12px); transition: opacity .35s ease, transform .45s cubic-bezier(.2,.72,.18,1); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.hachi-planning-note span { display: block; margin-bottom: 8px; color: rgba(245,243,237,.52); font: 400 8px/1 var(--mono); letter-spacing: .16em; }
+.hachi-planning-note p { margin: 0; font: 300 12px/1.7 "Manrope","Noto Sans KR",sans-serif; word-break: keep-all; }
 .hachi-specimen-shadow { position: absolute; right: 13%; bottom: 9%; width: 58%; height: 17%; border-radius: 50%; background: rgba(3,7,15,.34); filter: blur(25px); transform: rotate(-8deg); }
+.hachi-specimen[data-active-phase="1"] .hachi-logo-image { transform: translateY(-14px) scale(.94) rotate(-1deg); }
+.hachi-specimen[data-active-phase="1"] .hachi-planning-note { opacity: 1; transform: translate(-50%,0); }
 .hachi-study { width: min(100%, 520px); justify-self: start; }
 .hachi-study h2 { margin: 0 0 12px; font: 300 clamp(3.6rem, 8vw, 7.5rem)/.8 "Manrope", sans-serif; letter-spacing: .015em; }
 .hachi-introduction { margin: 0 0 28px; color: rgba(245,243,237,.8); font: 300 clamp(1rem, 1.7vw, 1.25rem)/1.7 "Manrope", "Noto Sans KR", sans-serif; word-break: keep-all; }
@@ -979,13 +977,6 @@ body.portfolio-entering .portfolio-wordmark {
 .hachi-process-step span { font: 400 10px/1 var(--mono); }
 .hachi-process-step strong { font: 400 11px/1.2 var(--mono); letter-spacing: .1em; }
 .hachi-process-step:hover, .hachi-process-step.is-selected { padding-left: 12px; color: #fff; }
-.hachi-phase-description { min-height: 48px; margin: 18px 0 0; color: rgba(245,243,237,.72); font: 300 13px/1.75 "Manrope", "Noto Sans KR", sans-serif; word-break: keep-all; }
-.hachi-specimen[data-active-phase="1"] .hachi-brand-tag { transform: translate3d(12px,10px,30px) rotate(3deg) rotateY(-4deg); }
-.hachi-specimen[data-active-phase="2"] .hachi-brand-tag { transform: translate3d(22px,18px,30px) rotate(11deg) rotateY(-14deg); }
-.hachi-specimen[data-active-phase="3"] .hachi-brand-tag { transform: translate3d(8px,12px,30px) rotate(2deg) rotateY(-3deg); }
-.hachi-specimen[data-active-phase="1"] .hachi-specimen-sheet--back { transform: translate3d(-28px,-12px,-35px) rotate(-15deg) rotateY(13deg); }
-.hachi-specimen[data-active-phase="2"] .hachi-specimen-sheet--back { transform: translate3d(-14px,-18px,-35px) rotate(-7deg) rotateY(5deg); }
-.hachi-specimen[data-active-phase="3"] .hachi-specimen-sheet--back { transform: translate3d(-24px,-4px,-35px) rotate(-13deg) rotateY(12deg); }
 .contact-page-layout { display: grid; height: 100%; grid-template-columns: minmax(230px, .88fr) minmax(0, 1.12fr); align-items: center; gap: clamp(36px, 7vw, 110px); padding: 48px 3% 0; }
 .contact-page-heading .scene-kicker { margin-bottom: 22px; }
 .contact-page-heading h2 { margin-bottom: 18px; font-size: clamp(3.4rem, 8vw, 7.5rem); line-height: .85; letter-spacing: -.08em; }
@@ -1303,13 +1294,11 @@ body.portfolio-entering .portfolio-wordmark {
   .archive-description p { font-size: 11px; line-height: 1.5; }
   .hachi-page-layout { grid-template-columns: minmax(150px, .75fr) minmax(0, 1.25fr); gap: 18px; padding: 42px 1% 0; }
   .hachi-specimen { min-height: 280px; }
-  .hachi-specimen-sheet { width: min(74%, 230px); }
-  .hachi-brand-tag { width: min(68%, 200px); }
-  .hachi-brand-tag strong { font-size: clamp(2rem, 5vw, 3rem); }
+  .hachi-logo-image { width: min(82%, 330px); max-height: 220px; }
+  .hachi-planning-note { bottom: 4%; }
   .hachi-study h2 { font-size: clamp(3rem, 7vw, 5rem); }
   .hachi-introduction { margin-bottom: 17px; font-size: 1rem; }
   .hachi-process-step { min-height: 38px; }
-  .hachi-phase-description { margin-top: 12px; font-size: 12px; }
   .contact-page-layout { grid-template-columns: .9fr 1.1fr; gap: 18px; padding: 48px 0 0; }
   .contact-page-heading h2 { font-size: clamp(2.9rem, 8vw, 5.2rem); }
   .contact-page-heading > p:last-child { margin-bottom: 22px; font-size: 12px; }
@@ -1319,6 +1308,7 @@ body.portfolio-entering .portfolio-wordmark {
   .contact-form { gap: 12px; }
   .contact-form input, .contact-form textarea { font-size: 12px; }
 }
+
 
 @media (max-width: 480px) {
   .audio-dock { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
@@ -1378,19 +1368,16 @@ body.portfolio-entering .portfolio-wordmark {
   .archive-description p { font-size: 9px; }
   .hachi-page-layout { grid-template-columns: 1fr; grid-template-rows: minmax(104px, .55fr) auto; align-content: center; gap: 7px; padding: 26px 0 0; }
   .hachi-specimen { min-height: 104px; }
-  .hachi-specimen-sheet { width: 76px; }
-  .hachi-brand-tag { width: 68px; gap: 5px; transform: translate3d(6px,4px,18px) rotate(5deg) rotateY(-7deg); }
-  .hachi-brand-tag::before { top: -20px; height: 20px; }
-  .hachi-tag-hole { top: 7px; left: calc(50% - 3px); width: 6px; height: 6px; }
-  .hachi-brand-tag strong { font-size: .9rem; }
-  .hachi-brand-tag i { width: 19px; }
+  .hachi-logo-image { width: min(70%, 220px); max-height: 92px; }
+  .hachi-planning-note { bottom: -3%; width: min(94%, 340px); padding: 8px 10px; }
+  .hachi-planning-note span { margin-bottom: 4px; font-size: 6px; }
+  .hachi-planning-note p { font-size: 9px; line-height: 1.4; }
   .hachi-study { width: 100%; }
   .hachi-study h2 { margin-bottom: 5px; font-size: 2.45rem; }
   .hachi-introduction { margin-bottom: 9px; font-size: .9rem; line-height: 1.5; }
   .hachi-process-step { min-height: 31px; grid-template-columns: 25px 1fr; }
   .hachi-process-step span { font-size: 8px; }
   .hachi-process-step strong { font-size: 9px; }
-  .hachi-phase-description { min-height: 32px; margin-top: 8px; font-size: 10px; line-height: 1.5; }
   .skill-node { font-size: 10px; }
   .skill-node--illustrator { right: -11%; }
   .skill-node--aftereffects { left: -14%; }
@@ -2103,4 +2090,63 @@ body.paris-cinema-active .paris-cinema-scrim::after { transform: scaleY(1); }
   .archive-detail-copy h2 { font-size: clamp(1.8rem,8vw,2.8rem); }
   .archive-editor-grid { grid-template-columns: 1fr; }
   .archive-editor-field:has([name="description"]), .archive-editor-field[data-field="tools"], .archive-editor-field:has([name="link"]) { grid-column: auto; }
+}
+
+/* Final editorial polish: readable Korean wrapping and restrained cinematic overlays. */
+body { font-family: "Pretendard", "Manrope", sans-serif; }
+body *, body *::before, body *::after { word-break: keep-all; overflow-wrap: break-word; }
+.scene-page p:not(.scene-kicker):not(.scene-index):not(.paris-project-number):not(.paris-project-category):not(.archive-detail-kicker):not(.archive-editor-error) {
+  font-family: "Pretendard", "Manrope", "Noto Sans KR", sans-serif;
+  letter-spacing: -.02em;
+  line-height: 1.65;
+}
+.contact-form input::placeholder, .contact-form textarea::placeholder { color: rgba(255,255,255,.35); }
+
+.scene-page { opacity: 0; filter: blur(6px); transform: scale(.97); transition: opacity .58s ease, filter .58s ease, transform .68s cubic-bezier(.2,.72,.18,1); pointer-events: none; }
+.scene-page.is-active { z-index: 2; opacity: 1; filter: blur(0); transform: scale(1); animation: none; pointer-events: auto; }
+.scene-page.is-leaving { z-index: 1; opacity: 0; filter: blur(6px); transform: scale(.97); pointer-events: none; }
+.scene-page[hidden] { display: none !important; }
+
+.film-grain-overlay { position: fixed; z-index: 9990; inset: 0; overflow: hidden; pointer-events: none; }
+.film-grain-overlay::before { position: absolute; inset: -50%; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E"); background-size: 180px 180px; opacity: .035; content: ""; animation: film-grain .24s steps(2) infinite; }
+.film-grain-overlay::after { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 54%, rgba(0,0,0,.18) 100%); content: ""; }
+
+.cinematic-cursor { position: fixed; z-index: 9995; top: 0; left: 0; display: grid; width: 12px; height: 12px; place-items: center; border: 1px solid rgba(255,255,255,.76); border-radius: 50%; background: rgba(245,243,237,.3); color: #fff; opacity: 0; pointer-events: none; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: width .28s cubic-bezier(.2,.72,.18,1), height .28s cubic-bezier(.2,.72,.18,1), opacity .2s ease, background .28s ease, border-color .28s ease; }
+.cinematic-cursor.is-visible { opacity: .9; }
+.cinematic-cursor.is-context { width: 64px; height: 64px; border-color: rgba(255,255,255,.88); background: rgba(227,237,248,.16); box-shadow: 0 0 30px rgba(220,235,255,.12), inset 0 1px rgba(255,255,255,.24); }
+.cinematic-cursor.is-paris { background: rgba(5,8,14,.54); }
+.cinematic-cursor__label { color: #fff; font: 500 8px/1 var(--mono); letter-spacing: .08em; opacity: 0; transform: scale(.86); white-space: nowrap; transition: opacity .2s ease, transform .25s ease; }
+.cinematic-cursor.is-context .cinematic-cursor__label { opacity: 1; transform: scale(1); }
+@media (pointer: coarse), (hover: none) { .cinematic-cursor { display: none; } }
+
+.email-copy-toast { position: fixed; z-index: 9996; right: 50%; bottom: max(28px, env(safe-area-inset-bottom)); padding: 12px 18px; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; background: rgba(9,15,26,.78); color: rgba(255,255,255,.94); font: 400 11px/1.4 "Pretendard", "Manrope", sans-serif; letter-spacing: -.01em; opacity: 0; transform: translate(50%, 10px); pointer-events: none; backdrop-filter: blur(14px); transition: opacity .22s ease, transform .22s ease; }
+.email-copy-toast.is-visible { opacity: 1; transform: translate(50%, 0); }
+
+.paris-video-frame::before { height: clamp(220px, 38vh, 360px); background: linear-gradient(180deg, transparent 0%, rgba(2,4,8,.24) 24%, rgba(2,4,8,.7) 67%, rgba(2,4,8,.9) 100%); }
+.paris-project-copy { z-index: 2; text-shadow: 0 2px 16px rgba(0,0,0,.58); }
+
+.archive-detail-layout { grid-template-columns: minmax(0,1.05fr) minmax(280px,.95fr); }
+.archive-detail-media-column { min-width: 0; }
+.archive-detail-copy { padding: 8px clamp(0px,1.2vw,14px) 8px 0; }
+.archive-detail-copy h2 { font-size: clamp(24px, 2.4vw, 38px); line-height: 1.28; letter-spacing: -.02em; }
+.archive-detail-description { max-width: 48ch; margin-bottom: 26px; font-family: "Pretendard", "Manrope", "Noto Sans KR", sans-serif; letter-spacing: -.02em; line-height: 1.65; word-break: keep-all; overflow-wrap: break-word; }
+.archive-detail-image.is-zoomable { cursor: zoom-in; transition: filter .28s ease, transform .35s cubic-bezier(.2,.72,.18,1); }
+.archive-detail-image.is-zoomable:hover, .archive-detail-image.is-zoomable:focus-visible { filter: brightness(1.08); transform: scale(1.025); }
+.archive-detail-image-hint { margin: 10px 0 0; color: rgba(245,243,237,.7); font: 400 12px/1.5 "Pretendard", "Manrope", sans-serif !important; letter-spacing: -.01em !important; }
+.archive-image-lightbox { position: fixed; z-index: 100000; inset: 0; display: grid; place-items: center; padding: 6vh 5vw; background: rgba(0,0,0,.88); opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility .2s ease; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.archive-image-lightbox[hidden] { display: none !important; }
+.archive-image-lightbox.is-open { opacity: 1; visibility: visible; }
+.archive-image-lightbox__scrim { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; cursor: zoom-out; }
+.archive-image-lightbox__image { position: relative; z-index: 1; display: block; width: auto; height: auto; max-width: 90vw; max-height: 88vh; object-fit: contain; box-shadow: 0 28px 100px rgba(0,0,0,.42); pointer-events: none; }
+.archive-image-lightbox__close { position: absolute; z-index: 2; top: max(18px, env(safe-area-inset-top)); right: max(18px, env(safe-area-inset-right)); display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid rgba(255,255,255,.38); border-radius: 50%; background: rgba(14,17,24,.4); color: #fff; font: 300 26px/1 "Manrope",sans-serif; cursor: pointer; }
+.archive-image-lightbox__close:hover { background: rgba(255,255,255,.15); }
+
+@media (max-width: 760px) {
+  .archive-detail-layout { grid-template-columns: 1fr; }
+  .archive-detail-copy { padding-right: 0; }
+  .archive-detail-copy h2 { font-size: clamp(24px, 6vw, 34px); line-height: 1.25; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .film-grain-overlay::before { animation: none; }
+  .scene-page { transition: none; }
 }

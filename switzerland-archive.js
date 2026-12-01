@@ -34,6 +34,7 @@
     category: ['2d-design', 'video', 'projects'].includes(project?.category) ? project.category : 'projects',
     label: String(project?.label || (project?.type === 'image' ? '2D DESIGN' : 'VIDEO')),
     description: String(project?.description || ''),
+    role: String(project?.role || ''),
     periodStart: String(project?.periodStart || ''),
     periodEnd: String(project?.periodEnd || ''),
     tools: Array.isArray(project?.tools) ? project.tools.map(String).slice(0, 20) : [],
@@ -129,12 +130,14 @@
   let dragMoved = false;
   let suppressNextClick = false;
   let wheelDelta = 0;
-  let wheelTimer = 0;
-  let wheelLockedUntil = 0;
+  let wheelVelocity = 0;
+  let lastWheelAt = 0;
   let modalReturnFocus = null;
   let modalVideo = null;
   let modalCloseTimer = 0;
   let editorObjectUrl = '';
+  let lightboxReturnFocus = null;
+  let lightboxCloseTimer = 0;
 
   const modal = document.createElement('div');
   modal.className = 'archive-detail-modal';
@@ -143,6 +146,41 @@
   section.append(modal);
   const modalContent = modal.querySelector('[data-modal-content]');
   const dialog = modal.querySelector('.archive-detail-dialog');
+  const lightbox = document.createElement('div');
+  lightbox.className = 'archive-image-lightbox';
+  lightbox.hidden = true;
+  lightbox.setAttribute('aria-label', '작품 원본 이미지');
+  lightbox.innerHTML = '<button class="archive-image-lightbox__scrim" type="button" data-lightbox-dismiss aria-label="원본 이미지 닫기"></button><button class="archive-image-lightbox__close" type="button" data-lightbox-close aria-label="닫기">×</button><img class="archive-image-lightbox__image" alt="">';
+  document.body.append(lightbox);
+  const lightboxImage = lightbox.querySelector('.archive-image-lightbox__image');
+  const lightboxCloseButton = lightbox.querySelector('[data-lightbox-close]');
+
+  const closeLightbox = (restoreFocus = true) => {
+    if (lightbox.hidden) return;
+    lightbox.classList.remove('is-open');
+    if (lightboxCloseTimer) window.clearTimeout(lightboxCloseTimer);
+    lightboxCloseTimer = window.setTimeout(() => {
+      lightbox.hidden = true;
+      lightboxCloseTimer = 0;
+      if (restoreFocus && !modal.hidden) lightboxReturnFocus?.focus?.();
+      lightboxReturnFocus = null;
+    }, 180);
+  };
+  const openLightbox = (source, alt, focusTarget) => {
+    if (!source) return;
+    if (lightboxCloseTimer) window.clearTimeout(lightboxCloseTimer);
+    lightboxReturnFocus = focusTarget || document.activeElement;
+    lightboxImage.src = source;
+    lightboxImage.alt = alt || '작품 원본 이미지';
+    lightbox.hidden = false;
+    requestAnimationFrame(() => {
+      lightbox.classList.add('is-open');
+      lightboxCloseButton.focus();
+    });
+  };
+  lightbox.addEventListener('click', (event) => {
+    if (event.target === lightbox || event.target.matches('[data-lightbox-dismiss], [data-lightbox-close]')) closeLightbox();
+  });
 
   const pad = (value) => String(value).padStart(2, '0');
   const categoryName = (category) => ({ '2d-design': '2D DESIGN', video: 'VIDEO', projects: 'PROJECTS' }[category] || 'PROJECTS');
@@ -180,6 +218,7 @@
     category: project.category,
     label: project.label,
     description: project.description,
+    role: project.role || '',
     period_start: project.periodStart || null,
     period_end: project.periodEnd || null,
     tools: project.tools,
@@ -476,6 +515,7 @@
     return wrap;
   };
   const closeModal = () => {
+    closeLightbox(false);
     if (modalVideo && !modalVideo.paused) modalVideo.pause();
     modalVideo = null;
     if (editorObjectUrl) URL.revokeObjectURL(editorObjectUrl);
@@ -495,11 +535,14 @@
     });
   };
   const openDetails = async (project, focusTarget) => {
+    closeLightbox(false);
     stopPreviews();
     modal.dataset.projectId = project.id;
     modalContent.replaceChildren();
     const layout = document.createElement('div');
     layout.className = 'archive-detail-layout';
+    const mediaColumn = document.createElement('div');
+    mediaColumn.className = 'archive-detail-media-column';
     const media = document.createElement('div');
     media.className = 'archive-detail-media';
     const copy = document.createElement('div');
@@ -517,6 +560,8 @@
     facts.className = 'archive-detail-facts';
     const periodTerm = document.createElement('dt'); periodTerm.textContent = 'PERIOD';
     const periodValue = document.createElement('dd'); periodValue.textContent = project.periodStart || project.periodEnd ? `${project.periodStart || '—'}  —  ${project.periodEnd || '—'}` : '—';
+    const roleTerm = document.createElement('dt'); roleTerm.textContent = 'ROLE';
+    const roleValue = document.createElement('dd'); roleValue.textContent = project.role || '—';
     const toolsTerm = document.createElement('dt'); toolsTerm.textContent = 'TOOLS';
     const toolsValue = document.createElement('dd');
     toolsValue.className = 'archive-tool-tags';
@@ -525,7 +570,7 @@
       tag.textContent = tool === '—' ? tool : normalizeToolTag(tool) || `#${String(tool).replace(/^#+/, '')}`;
       toolsValue.append(tag);
     });
-    facts.append(periodTerm, periodValue, toolsTerm, toolsValue);
+    facts.append(periodTerm, periodValue, roleTerm, roleValue, toolsTerm, toolsValue);
     copy.append(number, title, description, facts);
     const linkUrl = safeExternalUrl(project.link);
     if (linkUrl) {
@@ -546,7 +591,8 @@
       remove.addEventListener('click', () => deleteProject(project));
       actions.append(edit, remove); copy.append(actions);
     }
-    layout.append(media, copy);
+    mediaColumn.append(media);
+    layout.append(mediaColumn, copy);
     modalContent.append(layout);
     showModal(focusTarget);
     if (project.type === 'video') {
@@ -563,8 +609,24 @@
       const image = document.createElement('img');
       image.className = 'archive-detail-image';
       image.alt = project.alt || project.title;
+      image.tabIndex = 0;
+      image.setAttribute('role', 'button');
+      image.setAttribute('aria-label', `${project.title} 원본 크게 보기`);
       const source = await sourceFor(project);
-      if (source && !modal.hidden && modal.dataset.projectId === project.id && modalContent.contains(media)) { image.src = source; media.append(image); }
+      if (source && !modal.hidden && modal.dataset.projectId === project.id && modalContent.contains(media)) {
+        image.src = source;
+        image.classList.add('is-zoomable');
+        const showOriginalHint = document.createElement('p');
+        showOriginalHint.className = 'archive-detail-image-hint';
+        showOriginalHint.textContent = '썸네일 클릭 시 원본 크기의 작품을 감상하실 수 있습니다.';
+        mediaColumn.append(showOriginalHint);
+        const showOriginal = () => openLightbox(source, image.alt, image);
+        image.addEventListener('click', showOriginal);
+        image.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); showOriginal(); }
+        });
+        media.append(image);
+      }
       else media.textContent = '미리보기 파일을 찾을 수 없습니다.';
     }
   };
@@ -584,6 +646,7 @@
     const grid = document.createElement('div'); grid.className = 'archive-editor-grid';
     const titleInput = document.createElement('input'); titleInput.type = 'text'; titleInput.required = true; titleInput.maxLength = 90; titleInput.value = existing?.title || '';
     const descriptionInput = document.createElement('textarea'); descriptionInput.rows = 3; descriptionInput.maxLength = 500; descriptionInput.value = existing?.description || '';
+    const roleInput = document.createElement('input'); roleInput.type = 'text'; roleInput.maxLength = 120; roleInput.placeholder = '기획 · 디자인 · 편집 100%'; roleInput.value = existing?.role || '';
     const categoryInput = document.createElement('select');
     [['2d-design', '2D DESIGN'], ['video', 'VIDEO'], ['projects', 'PROJECTS']].forEach(([value, label]) => { const option = document.createElement('option'); option.value = value; option.textContent = label; categoryInput.append(option); });
     categoryInput.value = existing?.category || 'projects';
@@ -623,7 +686,7 @@
       field('TITLE', 'title', titleInput), field('CATEGORY', 'category', categoryInput),
       field('MEDIA TYPE', 'type', typeInput), field('MEDIA PATH', 'source', sourceInput),
       fileLabel, mediaPreview, field('START DATE', 'periodStart', periodStart), field('END DATE', 'periodEnd', periodEnd),
-      field('DESCRIPTION', 'description', descriptionInput), toolsField,
+      field('ROLE · CONTRIBUTION', 'role', roleInput), field('DESCRIPTION', 'description', descriptionInput), toolsField,
       field('EXTERNAL LINK', 'link', linkInput)
     );
     const actions = document.createElement('div'); actions.className = 'archive-editor-actions';
@@ -678,6 +741,7 @@
           ...(currentExisting || {}),
           id: currentExisting?.id || `project-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           title: titleInput.value.trim(), description: descriptionInput.value.trim(),
+          role: roleInput.value.trim(),
           category: categoryInput.value, type: typeInput.value,
           label: `${categoryName(categoryInput.value)} · ${typeInput.value === 'image' ? 'IMAGE' : 'MOTION'}`,
           periodStart: periodStart.value, periodEnd: periodEnd.value,
@@ -795,6 +859,11 @@
   });
   modal.addEventListener('wheel', (event) => event.stopPropagation(), { passive: true });
   document.addEventListener('keydown', (event) => {
+    if (!lightbox.hidden) {
+      if (event.key === 'Escape') { event.preventDefault(); closeLightbox(); return; }
+      if (event.key === 'Tab') { event.preventDefault(); lightboxCloseButton.focus(); }
+      return;
+    }
     if (modal.hidden) return;
     if (event.key === 'Escape') { event.preventDefault(); closeModal(); }
     if (event.key === 'Tab') {
@@ -837,17 +906,28 @@
 
   let wheelIdleTimer = 0;
   stage.addEventListener('wheel', (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const overCardArtwork = target?.closest('.swiss-project__media img, .swiss-project__media video');
+    if (!overCardArtwork || !stage.contains(overCardArtwork)) return;
     event.preventDefault();
     event.stopPropagation();
-    wheelDelta += event.deltaY * (event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? innerHeight : 1);
+    const now = performance.now();
+    const elapsed = lastWheelAt ? Math.max(8, now - lastWheelAt) : 16;
+    const delta = event.deltaY * (event.deltaMode === 1 ? 24 : event.deltaMode === 2 ? innerHeight : 1);
+    wheelVelocity = wheelVelocity * 0.62 + (delta / elapsed) * 0.38;
+    lastWheelAt = now;
+    wheelDelta += delta;
     if (wheelIdleTimer) clearTimeout(wheelIdleTimer);
     wheelIdleTimer = window.setTimeout(() => {
-      const delta = wheelDelta;
+      const impulse = wheelDelta + wheelVelocity * 42;
       wheelDelta = 0;
+      wheelVelocity = 0;
+      lastWheelAt = 0;
       wheelIdleTimer = 0;
-      if (Math.abs(delta) < 16 || performance.now() < wheelLockedUntil) return;
-      wheelLockedUntil = performance.now() + 210;
-      moveTo(activeIndex + Math.sign(delta));
+      if (Math.abs(impulse) < 24) return;
+      const direction = Math.sign(impulse);
+      const steps = Math.max(1, Math.min(5, Math.round(Math.abs(impulse) / 165)));
+      moveTo(activeIndex + direction * steps);
     }, 95);
   }, { passive: false });
   stage.addEventListener('keydown', (event) => {

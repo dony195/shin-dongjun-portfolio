@@ -15,6 +15,7 @@
     document.getElementById('cityBackdropCurrent'),
     document.getElementById('cityBackdropNext')
   ];
+  const sceneLeaveTimers = new WeakMap();
 
   const hello = 'HELLO!';
   const portfolio = 'PORTFOLIO';
@@ -130,8 +131,29 @@
     });
     scenePages.forEach((page, index) => {
       const active = index === activeIndex;
-      page.hidden = !active;
-      page.classList.toggle('is-active', active);
+      const wasActive = page.classList.contains('is-active');
+      if (active) {
+        const leaveTimer = sceneLeaveTimers.get(page);
+        if (leaveTimer) window.clearTimeout(leaveTimer);
+        sceneLeaveTimers.delete(page);
+        page.hidden = false;
+        page.classList.remove('is-leaving');
+        page.classList.add('is-active');
+      } else if (wasActive) {
+        page.classList.remove('is-active');
+        page.classList.add('is-leaving');
+        page.setAttribute('aria-hidden', 'true');
+        const leaveTimer = window.setTimeout(() => {
+          if (!page.classList.contains('is-active')) {
+            page.hidden = true;
+            page.classList.remove('is-leaving');
+          }
+          sceneLeaveTimers.delete(page);
+        }, 620);
+        sceneLeaveTimers.set(page, leaveTimer);
+      } else if (!page.classList.contains('is-leaving')) {
+        page.hidden = true;
+      }
       page.setAttribute('aria-hidden', String(!active));
     });
     sceneNavButtons.forEach((button, index) => {
@@ -196,24 +218,16 @@
   document.querySelectorAll('[data-work-close]').forEach((button) => {
     button.addEventListener('click', () => closeInlineWorkDetail(button.dataset.workClose));
   });
-  const brandPhases = [
-    '브랜드명 HACHI를 정하고, 로고 방향을 기획했습니다.',
-    '브랜드 콘셉트와 상품 구성을 구체화했습니다.',
-    '기획한 의류를 직접 사입해 상품을 준비했습니다.',
-    '제품 정보를 정리해 온라인 상세페이지를 제작했습니다.'
-  ];
   const brandPhaseButtons = [...document.querySelectorAll('[data-brand-phase]')];
   brandPhaseButtons.forEach((button) => {
     button.addEventListener('click', () => {
       const phase = Number(button.dataset.brandPhase);
-      if (!Number.isInteger(phase) || !brandPhases[phase]) return;
-      brandPhaseButtons.forEach((item, index) => {
-        const selected = index === phase;
+      if (!Number.isInteger(phase) || !brandPhaseButtons.includes(button)) return;
+      brandPhaseButtons.forEach((item) => {
+        const selected = item === button;
         item.classList.toggle('is-selected', selected);
         item.setAttribute('aria-pressed', String(selected));
       });
-      const description = document.getElementById('hachiPhaseDescription');
-      if (description) description.textContent = brandPhases[phase];
       document.querySelector('.hachi-specimen')?.setAttribute('data-active-phase', String(phase));
     });
   });
