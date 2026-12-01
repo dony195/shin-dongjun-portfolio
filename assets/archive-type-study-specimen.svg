@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">2D Poster Type Study Specimen</title>
+  <desc id="desc">A temporary editorial typography specimen showing a large type composition, clear design labels, and a warm paper ground.</desc>
+  <defs>
+    <linearGradient id="paper" x2="1" y2="1">
+      <stop stop-color="#e9e5dc"/>
+      <stop offset="1" stop-color="#c9c6bf"/>
+    </linearGradient>
+    <linearGradient id="ink" x2="0" y2="1">
+      <stop stop-color="#d95038"/>
+      <stop offset="1" stop-color="#9d312b"/>
+    </linearGradient>
+    <pattern id="grain" width="7" height="7" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="2" r=".55" fill="#1d2020" opacity=".12"/>
+      <circle cx="5" cy="6" r=".45" fill="#fff" opacity=".22"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="900" fill="url(#paper)"/>
+  <rect width="1600" height="900" fill="url(#grain)" opacity=".45"/>
+  <path d="M0 95H1600M0 805H1600" stroke="#262625" stroke-opacity=".32"/>
+  <text x="90" y="66" fill="#272726" font-family="Arial,sans-serif" font-size="20" letter-spacing="5">SPECIMEN / 2D POSTER</text>
+  <text x="1510" y="66" fill="#272726" font-family="Arial,sans-serif" font-size="17" letter-spacing="3" text-anchor="end">TYPE STUDY — 04</text>
+  <g transform="translate(145 174) rotate(-4 655 300)">
+    <text x="0" y="350" fill="url(#ink)" font-family="Arial Black,Arial,sans-serif" font-size="310" font-weight="900" letter-spacing="-18">STILL</text>
+    <text x="30" y="642" fill="#202423" font-family="Arial Black,Arial,sans-serif" font-size="280" font-weight="900" letter-spacing="-17">FORM</text>
+    <path d="M1050 85v510M1074 85v510" stroke="#d95038" stroke-width="9"/>
+    <text x="1110" y="182" fill="#272726" font-family="Arial,sans-serif" font-size="24" letter-spacing="4">IMAGE</text>
+    <text x="1110" y="222" fill="#272726" font-family="Arial,sans-serif" font-size="24" letter-spacing="4">IN MOTION</text>
+    <text x="1110" y="530" fill="#272726" font-family="Arial,sans-serif" font-size="16" letter-spacing="3">ARCHIVE</text>
+    <text x="1110" y="562" fill="#272726" font-family="Arial,sans-serif" font-size="16" letter-spacing="3">STUDY / 01</text>
+  </g>
+  <text x="90" y="856" fill="#272726" font-family="Arial,sans-serif" font-size="17" letter-spacing="4">FORM × TYPE × IMAGE</text>
+  <text x="1510" y="856" fill="#272726" font-family="Arial,sans-serif" font-size="17" letter-spacing="4" text-anchor="end">ARCHIVE / CONCEPT SPECIMEN</text>
+</svg>

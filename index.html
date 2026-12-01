@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>PORTFOLIO — Shin Dongjun</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://commons.wikimedia.org">
+  <link rel="preload" as="image" href="https://commons.wikimedia.org/wiki/Special:FilePath/Leonardo_DiCaprio.jpeg">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./bgm.js" defer></script>
+  <script src="./intro.js" defer></script>
+  <script src="./paris-switzerland.js" defer></script>
+  <script src="./switzerland-archive.js" defer></script>
+  <script src="./cinema-effects.js" defer></script>
+</head>
+<body>
+  <header class="audio-dock" aria-label="Background music controls">
+    <button class="sound-toggle" id="soundToggle" type="button" aria-label="배경음악 재생 또는 일시정지">SOUND READY</button>
+    <button class="volume-toggle" id="volumeToggle" type="button" aria-label="볼륨 조절 열기" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path class="volume-wave" d="M16 9a5 5 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/><path class="volume-muted" d="m16 9 5 6m0-6-5 6"/></svg>
+    </button>
+    <input type="range" id="volumeRange" class="volume-range" min="0" max="1" step="0.01" aria-label="배경음악 볼륨" hidden>
+    <div class="playlist-wrap">
+      <button class="playlist-toggle" id="playlistToggle" type="button" aria-label="재생목록 열기" aria-expanded="false">♫</button>
+      <div class="playlist-panel" id="playlistPanel" hidden>
+        <button class="playlist-track" type="button" data-track="0"><span>Still Here With This Glass</span><b>▶</b></button>
+        <button class="playlist-track" type="button" data-track="1"><span>Walking Through The Exhibit</span><b>▶</b></button>
+        <button class="playlist-track" type="button" data-track="2"><span>Chet Baker — Everything Happens to Me</span><b>▶</b></button>
+        <button class="playlist-track" type="button" data-track="3"><span>Sia — Snowman</span><b>▶</b></button>
+      </div>
+    </div>
+  </header>
+  <div class="timecode-hud" role="status" aria-label="스크롤 진행 타임코드" aria-live="off">
+    <span class="timecode-hud__rec">REC</span><span class="timecode-hud__dot" aria-hidden="true"></span><span class="timecode-hud__value" id="timelineTimecode">00:00:00:00</span>
+  </div>
+  <main class="intro-stage">
+    <div class="cosmos-field" aria-hidden="true">
+      <div class="cosmos-image"></div>
+      <div class="aurora aurora-one"></div>
+      <div class="aurora aurora-two"></div>
+      <div class="milkyway"></div>
+      <div class="starfield starfield-far"></div>
+      <div class="starfield starfield-near"></div>
+      <div class="cosmic-particles">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <div class="space-tracers" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <canvas class="ink-fog" id="inkFog" aria-hidden="true"></canvas>
+    </div>
+    <div class="title-stage">
+      <h1 class="hello" aria-label="HELLO!">
+        <span class="hello-reserve" aria-hidden="true">HELLO!</span>
+        <span class="hello-output" aria-hidden="true"><span id="typedHello"></span><i class="hello-caret"></i></span>
+      </h1>
+      <h2 class="portfolio-wordmark" id="portfolioWordmark" aria-label="PORTFOLIO">
+        <span class="portfolio-line" id="portfolioLineOne"></span>
+        <span class="portfolio-line" id="portfolioLineTwo"></span>
+        <span class="visually-hidden">Photo by Jaud: Leonardo DiCaprio at a press conference for The Beach, 2000. Wikimedia Commons, CC BY-SA 3.0.</span>
+      </h2>
+    </div>
+    <section class="winter-scene" id="winterScene" aria-label="A sequence of six winter city scenes" aria-hidden="true">
+      <div class="winter-sky"></div>
+      <div class="city-backdrop" aria-hidden="true">
+        <div class="city-backdrop-layer" id="cityBackdropCurrent"></div>
+        <div class="city-backdrop-layer" id="cityBackdropNext"></div>
+      </div>
+      <div class="winter-camera">
+        <div class="winter-world">
+          <div class="winter-view">
+            <div class="street-life" aria-hidden="true">
+              <div class="street-promenade">
+                <span class="street-person street-person--east walker-01"><img data-src="./assets/pedestrian-parka.png" alt=""></span>
+                <span class="street-person street-person--east walker-02"><img data-src="./assets/pedestrian-wool-coat.png" alt=""></span>
+                <span class="street-person street-person--east walker-03"><img data-src="./assets/pedestrian-wool-coat.png" alt=""></span>
+                <span class="street-person street-person--west walker-04"><img data-src="./assets/pedestrian-parka.png" alt=""></span>
+                <span class="street-person street-person--west walker-05"><img data-src="./assets/pedestrian-charcoal-coat.png" alt=""></span>
+                <span class="street-person street-person--west walker-06"><img data-src="./assets/pedestrian-charcoal-coat.png" alt=""></span>
+                <span class="street-person street-person--bend-in walker-07"><img data-src="./assets/pedestrian-wool-coat.png" alt=""></span>
+                <span class="street-person street-person--bend-out walker-08"><img data-src="./assets/pedestrian-parka.png" alt=""></span>
+              </div>
+              <div class="street-lane street-lane--far">
+                <span class="street-car street-car--west"><img data-src="./assets/winter-sedan.png" alt=""></span>
+                <span class="street-car street-car--west"><img data-src="./assets/winter-taxi.png" alt=""></span>
+              </div>
+              <div class="street-lane street-lane--near">
+                <span class="street-car street-car--east"><img data-src="./assets/winter-sedan.png" alt=""></span>
+                <span class="street-car street-car--east"><img data-src="./assets/winter-suv.png" alt=""></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="snowfall" aria-hidden="true"></div>
+      <div class="paris-cinema-scrim" aria-hidden="true"></div>
+      <div class="portfolio-window" id="portfolioWindow" aria-live="polite">
+        <div class="scene-page-shell" id="scenePages">
+          <section class="scene-page scene-page--intro is-active" data-scene-page="0" aria-labelledby="pageIntroTitle">
+            <p class="scene-index">01 <span>NEW YORK</span></p>
+            <div class="intro-page-layout">
+              <div class="intro-page-title">
+                <p class="scene-kicker">VISUAL DESIGN / MOVING IMAGE</p>
+                <h2 id="pageIntroTitle">SHIN<br>DONGJUN</h2>
+              </div>
+              <div class="intro-page-note">
+                <p>포스터와 그래픽, 움직임으로<br>장면을 설계하는 시각 디자이너.</p>
+                <span>POSTER&nbsp; · &nbsp;2D GRAPHIC&nbsp; · &nbsp;MOTION</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="scene-page scene-page--profile" data-scene-page="1" aria-labelledby="pageProfileTitle" hidden>
+            <p class="scene-index">02 <span>OSAKA</span></p>
+            <div class="profile-page-layout">
+              <header class="profile-page-heading">
+                <span class="profile-orbit-number" aria-hidden="true">02</span>
+                <h2 id="pageProfileTitle">PROFILE</h2>
+              </header>
+              <p class="profile-statement">이미지와 글자, 사물 사이의 관계를 관찰하며 그래픽 디자인과 영상 제작을 공부하고 있습니다.</p>
+              <div class="profile-page-columns">
+                <div class="profile-page-identity">
+                  <p class="scene-kicker">NAME</p>
+                  <h3>SHIN DONGJUN</h3>
+                  <div class="profile-info-block">
+                    <span>EDUCATION</span>
+                    <p>시각디자인 전공<br>VISUAL DESIGN STUDENT</p>
+                  </div>
+                </div>
+                <div class="profile-page-details">
+                  <div class="profile-info-block">
+                    <span>TOOLS</span>
+                    <p>Photoshop · Illustrator<br>Premiere Pro · After Effects</p>
+                  </div>
+                  <div class="profile-info-block">
+                    <span>INTERESTS</span>
+                    <p>Poster design · 2D graphics<br>Motion graphics · Video editing</p>
+                  </div>
+                  <div class="profile-info-block">
+                    <span>HOBBIES</span>
+                    <p>Photography · Music · Travel</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="scene-page scene-page--featured" data-scene-page="2" aria-labelledby="pageFeaturedTitle" hidden>
+            <p class="scene-index">03 <span>PARIS</span></p>
+            <div class="paris-showcase">
+              <div class="paris-video-frame">
+                <video id="parisShowcaseVideo" loop playsinline preload="metadata" aria-label="대표 작업 미리보기 영상">
+                  <source src="./assets/Still Here With This Glass.mp4" type="video/mp4">
+                </video>
+                <button class="paris-preview-prompt" type="button" data-paris-preview-toggle aria-label="영상 미리보기 재생" aria-pressed="false">
+                  <span class="paris-preview-prompt__ring" aria-hidden="true"><span>▶</span></span>
+                  <span class="paris-preview-prompt__label">HOVER TO WATCH</span>
+                </button>
+                <div class="paris-project-copy" aria-live="polite">
+                  <p class="paris-project-number" id="parisProjectNumber">01 <span>/ 03</span></p>
+                  <h2 id="pageFeaturedTitle">FORM / FEEL</h2>
+                  <p class="paris-project-role" id="parisProjectRole">Motion Graphics / Video Editing</p>
+                  <p class="paris-project-description" id="parisProjectDescription">형태와 리듬을 이미지와 움직임으로 연결한 대표 작업입니다.</p>
+                  <p class="paris-project-category" id="parisProjectCategory">POSTER · MOTION</p>
+                </div>
+              </div>
+              <nav class="paris-project-tracks" aria-label="파리 대표 작업 선택">
+                <button class="paris-track is-active" type="button" aria-pressed="true" data-paris-track="0"><span class="paris-track__number">01</span><span class="paris-track__name">FORM / FEEL</span></button>
+                <button class="paris-track" type="button" aria-pressed="false" data-paris-track="1"><span class="paris-track__number">02</span><span class="paris-track__name">MOTION REEL</span></button>
+                <button class="paris-track" type="button" aria-pressed="false" data-paris-track="2"><span class="paris-track__number">03</span><span class="paris-track__name">VISUAL FILM</span></button>
+              </nav>
+            </div>
+            <div id="featuredWorkReveal" hidden aria-hidden="true"></div>
+          </section>
+
+          <section class="scene-page scene-page--archive" data-scene-page="3" aria-labelledby="pageArchiveTitle" hidden>
+            <p class="scene-index">04 <span>SWITZERLAND</span></p>
+            <div class="swiss-archive">
+              <header class="swiss-archive__header">
+                <h2 id="pageArchiveTitle">WORK ARCHIVE</h2>
+                <nav class="archive-filters" aria-label="작업물 카테고리 필터">
+                  <button type="button" class="archive-filter is-active" data-archive-filter="all" aria-pressed="true">[ ALL ]</button>
+                  <button type="button" class="archive-filter" data-archive-filter="2d-design" aria-pressed="false">[ 2D DESIGN ]</button>
+                  <button type="button" class="archive-filter" data-archive-filter="video" aria-pressed="false">[ VIDEO ]</button>
+                  <button type="button" class="archive-filter" data-archive-filter="projects" aria-pressed="false">[ PROJECTS ]</button>
+                </nav>
+                <div class="archive-admin-tools" data-archive-admin-tools hidden>
+                  <button type="button" data-archive-add>+ 작업물 추가</button>
+                  <button type="button" data-archive-export>JSON 내보내기</button>
+                  <span data-archive-admin-status role="status" aria-live="polite"></span>
+                </div>
+              </header>
+              <div class="swiss-coverflow" data-coverflow tabindex="0" role="region" aria-label="작업 아카이브. 양옆 카드 클릭, 마우스 드래그 또는 아래 이동 버튼으로 탐색할 수 있습니다.">
+                <div class="swiss-project-grid" data-coverflow-track aria-live="polite"></div>
+              </div>
+              <div class="swiss-coverflow-controls" role="group" aria-label="작업물 탐색">
+                <button class="coverflow-arrow" type="button" data-coverflow-prev aria-label="이전 작업물"><span aria-hidden="true">‹</span><span>PREV</span></button>
+                <nav class="coverflow-indexes" data-coverflow-indexes aria-label="작업물 바로 선택"></nav>
+                <p class="coverflow-counter"><span data-coverflow-current>01</span><span aria-hidden="true">/</span><span data-coverflow-total>08</span></p>
+                <button class="coverflow-arrow" type="button" data-coverflow-next aria-label="다음 작업물"><span>NEXT</span><span aria-hidden="true">›</span></button>
+              </div>
+            </div>
+            <div id="archiveWorkReveal" hidden aria-hidden="true"></div>
+          </section>
+          <section class="scene-page scene-page--brand" data-scene-page="4" aria-labelledby="pageHachiTitle" hidden>
+            <p class="scene-index">05 <span>TAIPEI</span></p>
+            <div class="hachi-page-layout">
+              <div class="hachi-specimen" role="img" aria-label="HACHI 브랜드 행택을 모티프로 한 그래픽 전시">
+                <div class="hachi-specimen-sheet hachi-specimen-sheet--back" aria-hidden="true"><span>H</span></div>
+                <div class="hachi-brand-tag" aria-hidden="true">
+                  <span class="hachi-tag-hole"></span>
+                  <strong>HACHI</strong>
+                  <i></i>
+                </div>
+                <span class="hachi-specimen-shadow" aria-hidden="true"></span>
+              </div>
+              <div class="hachi-study">
+                <h2 id="pageHachiTitle">HACHI</h2>
+                <p class="hachi-introduction">실제 운영 전 단계까지 준비했던<br>개인 의류 브랜드 기획입니다.</p>
+                <div class="hachi-process" role="group" aria-label="HACHI 브랜드 준비 과정">
+                  <button class="hachi-process-step is-selected" type="button" data-brand-phase="0" aria-pressed="true"><span>01</span><strong>BRAND & LOGO</strong></button>
+                  <button class="hachi-process-step" type="button" data-brand-phase="1" aria-pressed="false"><span>02</span><strong>PLANNING</strong></button>
+                  <button class="hachi-process-step" type="button" data-brand-phase="2" aria-pressed="false"><span>03</span><strong>APPAREL SOURCING</strong></button>
+                  <button class="hachi-process-step" type="button" data-brand-phase="3" aria-pressed="false"><span>04</span><strong>PRODUCT PAGE</strong></button>
+                </div>
+                <p class="hachi-phase-description" id="hachiPhaseDescription" aria-live="polite">브랜드명 HACHI를 정하고, 로고 방향을 기획했습니다.</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="scene-page scene-page--contact" data-scene-page="5" aria-labelledby="pageContactTitle" hidden>
+            <p class="scene-index">06 <span>SEOUL</span></p>
+            <div class="contact-page-layout">
+              <div class="contact-page-heading">
+                <p class="scene-kicker">STUDIO / CONTACT</p>
+                <h2 id="pageContactTitle">CONTACT</h2>
+                <p>For projects, collaborations, and good ideas.</p>
+              </div>
+              <div class="contact-details">
+                <a href="tel:01028377994"><span>PHONE</span><strong>010-2837-7994</strong></a>
+                <a href="mailto:sdj9511@gmail.com"><span>E-MAIL</span><strong>sdj9511@gmail.com</strong></a>
+                <a href="https://www.instagram.com/dongjjun__11/" target="_blank" rel="noreferrer"><span>INSTAGRAM</span><strong>@dongjjun__11</strong></a>
+              </div>
+              <form class="contact-form" id="contactForm" data-recipient="sdj9511@gmail.com">
+                <label><span>NAME</span><input name="name" autocomplete="name" required placeholder="Your name"></label>
+                <label><span>EMAIL</span><input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+                <label class="contact-form-message"><span>MESSAGE</span><textarea name="message" rows="3" required placeholder="Tell me about your project"></textarea></label>
+                <div class="contact-form-footer">
+                  <p class="contact-form-status" id="contactFormStatus" aria-live="polite"></p>
+                  <button type="submit">SEND MESSAGE <span aria-hidden="true">↗</span></button>
+                </div>
+              </form>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+    <button class="background-view-button" id="backgroundToggle" type="button" aria-label="창 밖을 바라보기" aria-pressed="false">창 밖을 바라보기</button>
+    <nav class="scene-nav" id="sceneNav" aria-label="도시 페이지 바로가기" aria-hidden="true" inert>
+      <button class="scene-nav__item is-current" type="button" data-page-jump="0" aria-label="01 뉴욕 소개 페이지" aria-current="page" title="NEW YORK">
+        <span class="scene-nav__index" aria-hidden="true">01</span><span class="scene-nav__marker" aria-hidden="true"></span><span class="scene-nav__label" aria-hidden="true">NEW YORK</span>
+      </button>
+      <button class="scene-nav__item" type="button" data-page-jump="1" aria-label="02 오사카 프로필 페이지" title="OSAKA">
+        <span class="scene-nav__index" aria-hidden="true">02</span><span class="scene-nav__marker" aria-hidden="true"></span><span class="scene-nav__label" aria-hidden="true">OSAKA</span>
+      </button>
+      <button class="scene-nav__item" type="button" data-page-jump="2" aria-label="03 파리 대표 작업물 페이지" title="PARIS">
+        <span class="scene-nav__index" aria-hidden="true">03</span><span class="scene-nav__marker" aria-hidden="true"></span><span class="scene-nav__label" aria-hidden="true">PARIS</span>
+      </button>
+      <button class="scene-nav__item" type="button" data-page-jump="3" aria-label="04 스위스 작업물 목록 페이지" title="SWITZERLAND">
+        <span class="scene-nav__index" aria-hidden="true">04</span><span class="scene-nav__marker" aria-hidden="true"></span><span class="scene-nav__label" aria-hidden="true">SWITZERLAND</span>
+      </button>
+      <button class="scene-nav__item" type="button" data-page-jump="4" aria-label="05 타이베이 HACHI 브랜드 준비 페이지" title="TAIPEI">
+        <span class="scene-nav__index" aria-hidden="true">05</span><span class="scene-nav__marker" aria-hidden="true"></span><span class="scene-nav__label" aria-hidden="true">TAIPEI</span>
+      </button>
+      <button class="scene-nav__item" type="button" data-page-jump="5" aria-label="06 서울 연락 페이지" title="SEOUL">
+        <span class="scene-nav__index" aria-hidden="true">06</span><span class="scene-nav__marker" aria-hidden="true"></span><span class="scene-nav__label" aria-hidden="true">SEOUL</span>
+      </button>
+    </nav>
+  </main>
+  <audio id="siteBgm" preload="auto"></audio>
+</body>
+</html>
