@@ -9,6 +9,7 @@
   if (!helloOutput || !helloHeading || !portfolioHeading || !firstLine || !secondLine) return;
   const scenePages = [...document.querySelectorAll('[data-scene-page]')];
   const sceneNavButtons = [...document.querySelectorAll('[data-page-jump]')];
+  const backToTopButton = document.getElementById('backToTopButton');
   const backgroundToggle = document.getElementById('backgroundToggle');
   const sceneNav = document.getElementById('sceneNav');
   const cityBackdropLayers = [
@@ -474,6 +475,12 @@
     if (seoulPauseTimer) window.clearTimeout(seoulPauseTimer);
     seoulPauseTimer = 0;
   };
+  backToTopButton?.addEventListener('click', () => {
+    if (!cameraReady) return;
+    clearSeoulPause();
+    if (document.body.classList.contains('terrace-view')) setTerraceView(false);
+    setCameraTarget(0, { direct: true });
+  });
   const requestCameraProgress = (delta) => {
     if (!cameraReady || !delta) return;
     const direction = Math.sign(delta);

@@ -449,15 +449,18 @@
     const spacing = stage.clientWidth * (innerWidth <= 760 ? .34 : .225);
     visibleCards.forEach((item, position) => {
       const offset = normalizeDistance(position);
+      const hiddenCard = Math.abs(offset) >= 2;
       const depth = offset === 0 ? 60 : -120 * Math.abs(offset);
       const turn = offset < 0 ? 35 : offset > 0 ? -35 : 0;
       const scale = offset === 0 ? 1 : .82;
       const shift = offset * spacing;
       item.element.style.transform = `translateX(calc(-50% + ${shift}px)) translateY(-50%) translateZ(${depth}px) rotateY(${turn}deg) scale(${scale})`;
-      item.element.style.opacity = '1';
+      item.element.style.opacity = hiddenCard ? '0' : '1';
       item.element.style.zIndex = String(offset === 0 ? 10 : Math.max(1, 10 - Math.abs(offset)));
-      item.element.style.visibility = 'visible';
-      item.element.style.pointerEvents = 'auto';
+      item.element.style.visibility = hiddenCard ? 'hidden' : 'visible';
+      item.element.style.pointerEvents = hiddenCard ? 'none' : 'auto';
+      item.element.inert = hiddenCard;
+      item.element.setAttribute('aria-hidden', String(hiddenCard));
       item.element.classList.toggle('is-active', offset === 0);
       item.element.setAttribute('aria-pressed', String(offset === 0));
       const indexButton = indexButtons[position];
