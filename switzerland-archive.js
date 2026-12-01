@@ -7,9 +7,15 @@
   const STORAGE_KEY = 'sdj-portfolio-work-archive-v1';
   const DB_NAME = 'sdj-portfolio-work-media-v1';
   const DB_STORE = 'uploads';
+  const SUPABASE_URL = 'https://iezwajdwatziykrxgmcc.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_2VpUu0blrzcSKY5b0Fn7bw_7HIeVb94';
+  const STORAGE_BUCKET = 'portfolio-assets';
+  const supabaseClient = window.supabase?.createClient
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+    : null;
   const adminMode = ['localhost', '127.0.0.1'].includes(location.hostname)
     || location.protocol === 'file:'
-    || location.search.includes('admin=true');
+    || new URLSearchParams(location.search).get('admin') === 'true';
   const defaultSource = './assets/Still Here With This Glass.mp4';
   const defaultProjects = [
     { id: 'form-feel', type: 'video', title: 'FORM / FEEL', category: 'projects', label: 'POSTER · MOTION', segment: 0, source: defaultSource, description: '이미지와 움직임으로 시각적 분위기를 구성한 대표 작업입니다.', periodStart: '', periodEnd: '', tools: ['After Effects', 'Photoshop'], link: '' },
@@ -33,6 +39,7 @@
     tools: Array.isArray(project?.tools) ? project.tools.map(String).slice(0, 20) : [],
     link: String(project?.link || ''),
     source: String(project?.source || ''),
+    storagePath: String(project?.storagePath || project?.storage_path || ''),
     mediaKey: String(project?.mediaKey || ''),
     mediaName: String(project?.mediaName || ''),
     mediaMime: String(project?.mediaMime || ''),
@@ -40,14 +47,18 @@
     alt: String(project?.alt || project?.title || '')
   });
 
-  let projects = defaultProjects.map(normalizeProject);
+  let legacyProjects = [];
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored !== null) {
       const parsed = JSON.parse(stored);
-      if (Array.isArray(parsed)) projects = parsed.map(normalizeProject);
+      if (Array.isArray(parsed)) legacyProjects = parsed.map(normalizeProject);
     }
   } catch (error) { console.warn('[Archive] Could not read saved projects.', error); }
+  let projects = (adminMode && legacyProjects.length ? legacyProjects : defaultProjects).map(normalizeProject);
+  let cloudHasRows = false;
+  let currentUser = null;
+  let isAdminUser = false;
 
   const mediaUrls = new Map();
   let dbPromise;
@@ -91,7 +102,8 @@
     return project.source;
   };
   const persist = (nextProjects) => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextProjects.map((item) => normalizeProject(item, 0))));
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(nextProjects.map((item) => normalizeProject(item, 0)))); }
+    catch (error) { console.warn('[Archive] Could not cache cloud projects locally.', error); }
     projects = nextProjects;
   };
 
@@ -104,7 +116,8 @@
   const adminTools = section.querySelector('[data-archive-admin-tools]');
   const adminStatus = section.querySelector('[data-archive-admin-status]');
   const addButton = section.querySelector('[data-archive-add]');
-  const exportButton = section.querySelector('[data-archive-export]');
+  const authButton = section.querySelector('[data-archive-auth]');
+  const migrateButton = section.querySelector('[data-archive-migrate]');
   if (adminTools) adminTools.hidden = !adminMode;
 
   let cards = [];
@@ -134,6 +147,110 @@
   const pad = (value) => String(value).padStart(2, '0');
   const categoryName = (category) => ({ '2d-design': '2D DESIGN', video: 'VIDEO', projects: 'PROJECTS' }[category] || 'PROJECTS');
   const setStatus = (message) => { if (adminStatus) adminStatus.textContent = message; };
+  const updateAdminAccess = () => {
+    if (authButton) authButton.textContent = currentUser ? '로그아웃' : 'Supabase 로그인';
+    if (addButton) addButton.disabled = !isAdminUser;
+    if (migrateButton) migrateButton.hidden = !isAdminUser || !legacyProjects.length;
+  };
+  const checkAdminAccess = async (user) => {
+    currentUser = user || null;
+    isAdminUser = false;
+    updateAdminAccess();
+    if (!currentUser || !supabaseClient) return;
+    const { data, error } = await supabaseClient.rpc('is_portfolio_admin');
+    isAdminUser = !error && data === true;
+    updateAdminAccess();
+    if (currentUser && !isAdminUser) setStatus('로그인 계정에 관리자 권한이 없습니다.');
+  };
+  const fromDatabase = (row, index) => normalizeProject({
+    ...row,
+    periodStart: row.period_start || '',
+    periodEnd: row.period_end || '',
+    storagePath: row.storage_path || ''
+  }, index);
+  const toDatabase = (project, index) => ({
+    id: project.id,
+    type: project.type,
+    title: project.title,
+    category: project.category,
+    label: project.label,
+    description: project.description,
+    period_start: project.periodStart || null,
+    period_end: project.periodEnd || null,
+    tools: project.tools,
+    link: project.link,
+    source: project.source,
+    storage_path: project.storagePath || '',
+    alt: project.alt,
+    segment: project.segment,
+    sort_order: index,
+    updated_at: new Date().toISOString()
+  });
+  const safeFilePart = (value) => value.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(-90) || 'media';
+  const uploadAsset = async (file, projectId) => {
+    if (!supabaseClient || !isAdminUser) throw new Error('Supabase 관리자 로그인이 필요합니다.');
+    const nonce = window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const path = `projects/${safeFilePart(projectId)}/${nonce}-${safeFilePart(file.name)}`;
+    const { error } = await supabaseClient.storage.from(STORAGE_BUCKET).upload(path, file, {
+      cacheControl: '3600',
+      upsert: false,
+      contentType: file.type || 'application/octet-stream'
+    });
+    if (error) throw error;
+    const { data } = supabaseClient.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+    return { source: data.publicUrl, storagePath: path, mediaName: file.name, mediaMime: file.type || '' };
+  };
+  const projectFile = async (project) => {
+    if (!project.mediaKey) return null;
+    const blob = await getBlob(project.mediaKey);
+    if (!blob) throw new Error(`브라우저에 저장된 미디어를 찾을 수 없습니다: ${project.mediaName || project.title}`);
+    return new File([blob], project.mediaName || `${project.id}-media`, { type: project.mediaMime || blob.type || 'application/octet-stream' });
+  };
+  const prepareForCloud = async (project, file = null) => {
+    const upload = file || await projectFile(project);
+    if (!upload) return normalizeProject({ ...project, mediaKey: '' });
+    const asset = await uploadAsset(upload, project.id);
+    return normalizeProject({ ...project, ...asset, mediaKey: '' });
+  };
+  const writeProjects = async (items) => {
+    if (!supabaseClient || !isAdminUser) throw new Error('Supabase 관리자 로그인이 필요합니다.');
+    const { error } = await supabaseClient.from('projects').upsert(items.map(toDatabase), { onConflict: 'id' });
+    if (error) throw error;
+  };
+  const ensureCloudSeeded = async () => {
+    if (cloudHasRows) return;
+    if (!projects.length) return;
+    const prepared = await Promise.all(projects.map((project) => prepareForCloud(project)));
+    await writeProjects(prepared);
+    cloudHasRows = true;
+    legacyProjects = [];
+    persist(prepared);
+    updateAdminAccess();
+  };
+  const loadCloudProjects = async ({ initial = false, silent = false } = {}) => {
+    if (!supabaseClient) {
+      if (!silent) setStatus('Supabase CDN을 불러오지 못했습니다. 네트워크 연결을 확인해 주세요.');
+      return;
+    }
+    const { data, error } = await supabaseClient.from('projects').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+    if (error) {
+      if (!silent) setStatus('클라우드 설정이 필요합니다. SQL을 실행하면 작업물을 불러옵니다.');
+      console.warn('[Archive] Could not load Supabase projects.', error);
+      return;
+    }
+    cloudHasRows = Boolean(data?.length);
+    projects = cloudHasRows
+      ? data.map(fromDatabase)
+      : (initial && adminMode && legacyProjects.length ? legacyProjects : defaultProjects).map(normalizeProject);
+    rebuildCards();
+    if (!silent && !cloudHasRows && adminMode && legacyProjects.length) setStatus(`이 브라우저에 기존 작업물 ${legacyProjects.length}개가 있습니다. 로그인 후 클라우드로 옮길 수 있어요.`);
+    if (!silent && !cloudHasRows && !legacyProjects.length) setStatus('클라우드가 비어 있어 기본 예시 작업물을 표시합니다.');
+  };
+  const removeCloudAsset = async (path) => {
+    if (!path || !supabaseClient || !isAdminUser) return;
+    const { error } = await supabaseClient.storage.from(STORAGE_BUCKET).remove([path]);
+    if (error) console.warn('[Archive] Could not remove old storage object.', error);
+  };
   const safeExternalUrl = (value) => {
     try {
       const url = new URL(value);
@@ -411,7 +528,7 @@
       link.textContent = 'PROJECT LINK ↗';
       copy.append(link);
     }
-    if (adminMode) {
+    if (adminMode && isAdminUser) {
       const actions = document.createElement('div');
       actions.className = 'archive-detail-admin-actions';
       const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = '수정';
@@ -464,9 +581,9 @@
     const typeInput = document.createElement('select');
     [['video', 'VIDEO'], ['image', 'IMAGE / POSTER']].forEach(([value, label]) => { const option = document.createElement('option'); option.value = value; option.textContent = label; typeInput.append(option); });
     typeInput.value = existing?.type || 'image';
-    const sourceInput = document.createElement('input'); sourceInput.type = 'text'; sourceInput.placeholder = './assets/project-image.jpg 또는 영상 경로'; sourceInput.value = existing?.mediaKey ? `로컬 업로드 · ${existing.mediaName}` : existing?.source || '';
+    const sourceInput = document.createElement('input'); sourceInput.type = 'text'; sourceInput.placeholder = './assets/project-image.jpg 또는 https://...'; sourceInput.value = existing?.mediaKey ? `로컬 업로드 · ${existing.mediaName}` : existing?.storagePath ? `Supabase Storage · ${existing.mediaName || '업로드 파일'}` : existing?.source || '';
     const fileInput = document.createElement('input'); fileInput.type = 'file'; fileInput.accept = 'image/*,video/*';
-    const fileLabel = field('미디어 파일 업로드', 'mediaFile', fileInput, '선택한 파일은 이 브라우저의 IndexedDB에 저장됩니다.');
+    const fileLabel = field('미디어 파일 업로드', 'mediaFile', fileInput, '선택한 미디어는 Supabase Storage에 업로드됩니다.');
     const mediaPreview = document.createElement('div'); mediaPreview.className = 'archive-editor-preview';
     const uploadName = document.createElement('span'); uploadName.className = 'archive-editor-upload-name'; uploadName.textContent = existing?.mediaName || '';
     fileLabel.append(uploadName);
@@ -516,87 +633,132 @@
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       error.textContent = '';
+      if (!isAdminUser) { error.textContent = 'Supabase 관리자 로그인을 먼저 해주세요.'; return; }
       if (!titleInput.value.trim()) { titleInput.focus(); error.textContent = '제목을 입력해 주세요.'; return; }
       if (periodStart.value && periodEnd.value && periodEnd.value < periodStart.value) { error.textContent = '종료일은 시작일 이후로 선택해 주세요.'; return; }
       save.disabled = true;
-      let createdMediaKey = '';
+      let uploadedPath = '';
       try {
-        const mediaKey = selectedFile ? `media-${Date.now()}-${Math.random().toString(36).slice(2, 9)}` : existing?.mediaKey || '';
-        if (selectedFile) { await saveBlob(mediaKey, selectedFile); createdMediaKey = mediaKey; }
+        await ensureCloudSeeded();
+        const currentExisting = existing ? projects.find((project) => project.id === existing.id) || existing : null;
         const enteredSource = sourceInput.value.trim();
-        const keepOldUpload = !selectedFile && existing?.mediaKey && enteredSource === `로컬 업로드 · ${existing.mediaName}`;
+        const keepOldLocalUpload = !selectedFile && currentExisting?.mediaKey && enteredSource === `로컬 업로드 · ${currentExisting.mediaName}`;
+        const cloudUploadLabel = `Supabase Storage · ${currentExisting?.mediaName || '업로드 파일'}`;
+        const keepOldCloudUpload = !selectedFile && currentExisting?.storagePath
+          && [cloudUploadLabel, `로컬 업로드 · ${currentExisting.mediaName}`].includes(enteredSource);
         const next = normalizeProject({
-          ...(existing || {}),
-          id: existing?.id || `project-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          ...(currentExisting || {}),
+          id: currentExisting?.id || `project-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           title: titleInput.value.trim(), description: descriptionInput.value.trim(),
           category: categoryInput.value, type: typeInput.value,
           label: `${categoryName(categoryInput.value)} · ${typeInput.value === 'image' ? 'IMAGE' : 'MOTION'}`,
           periodStart: periodStart.value, periodEnd: periodEnd.value,
           tools: toolsInput.value.split(',').map((tool) => tool.trim()).filter(Boolean),
           link: linkInput.value.trim(),
-          source: selectedFile || keepOldUpload ? '' : enteredSource,
-          mediaKey: selectedFile ? mediaKey : keepOldUpload ? existing.mediaKey : '',
-          mediaName: selectedFile ? selectedFile.name : keepOldUpload ? existing.mediaName : '',
-          mediaMime: selectedFile ? selectedFile.type : existing?.mediaMime || '',
-          segment: existing?.segment || 0
+          source: selectedFile || keepOldLocalUpload ? '' : keepOldCloudUpload ? currentExisting.source : enteredSource,
+          storagePath: keepOldCloudUpload ? currentExisting.storagePath : '',
+          mediaKey: selectedFile ? '' : keepOldLocalUpload ? currentExisting.mediaKey : '',
+          mediaName: selectedFile ? selectedFile.name : keepOldLocalUpload || keepOldCloudUpload ? currentExisting.mediaName : '',
+          mediaMime: selectedFile ? selectedFile.type : currentExisting?.mediaMime || '',
+          segment: currentExisting?.segment || 0
         }, projects.length);
+        const prepared = await prepareForCloud(next, selectedFile);
+        uploadedPath = prepared.storagePath;
         const nextProjects = [...projects];
-        const oldIndex = existing ? nextProjects.findIndex((project) => project.id === existing.id) : -1;
-        if (oldIndex >= 0) nextProjects[oldIndex] = next; else nextProjects.push(next);
+        const oldIndex = currentExisting ? nextProjects.findIndex((project) => project.id === currentExisting.id) : -1;
+        if (oldIndex >= 0) nextProjects[oldIndex] = prepared; else nextProjects.push(prepared);
+        await writeProjects([prepared]);
+        if (currentExisting?.storagePath && currentExisting.storagePath !== prepared.storagePath) await removeCloudAsset(currentExisting.storagePath);
+        if (currentExisting?.mediaKey) await removeBlob(currentExisting.mediaKey).catch(() => {});
         persist(nextProjects);
-        if (existing?.mediaKey && existing.mediaKey !== next.mediaKey) await removeBlob(existing.mediaKey).catch(() => {});
         rebuildCards();
-        setStatus('저장했습니다. 이 브라우저에 보관됩니다.');
+        setStatus('저장했습니다. 공개 페이지에 클라우드 변경사항이 반영됩니다.');
         const updated = projects.find((project) => project.id === next.id);
         if (updated) openDetails(updated, addButton);
       } catch (saveError) {
-        if (createdMediaKey) await removeBlob(createdMediaKey).catch(() => {});
-        error.textContent = `저장할 수 없습니다: ${saveError.message || '브라우저 저장공간을 확인해 주세요.'}`;
+        if (uploadedPath) await removeCloudAsset(uploadedPath);
+        error.textContent = `저장할 수 없습니다: ${saveError.message || 'Supabase 설정과 관리자 권한을 확인해 주세요.'}`;
       } finally { save.disabled = false; }
     });
     showModal(existing ? modalReturnFocus : addButton);
   };
 
   const deleteProject = async (project) => {
+    if (!isAdminUser || !supabaseClient) { setStatus('Supabase 관리자 로그인이 필요합니다.'); return; }
     if (!window.confirm(`“${project.title}” 작업물을 삭제할까요?`)) return;
     try {
-      const nextProjects = projects.filter((item) => item.id !== project.id);
+      await ensureCloudSeeded();
+      const current = projects.find((item) => item.id === project.id) || project;
+      const { error } = await supabaseClient.from('projects').delete().eq('id', current.id);
+      if (error) throw error;
+      await removeCloudAsset(current.storagePath);
+      const nextProjects = projects.filter((item) => item.id !== current.id);
       persist(nextProjects);
-      if (project.mediaKey) await removeBlob(project.mediaKey).catch(() => {});
-      if (project.mediaKey && mediaUrls.has(project.mediaKey)) { URL.revokeObjectURL(mediaUrls.get(project.mediaKey)); mediaUrls.delete(project.mediaKey); }
+      if (current.mediaKey) await removeBlob(current.mediaKey).catch(() => {});
+      if (current.mediaKey && mediaUrls.has(current.mediaKey)) { URL.revokeObjectURL(mediaUrls.get(current.mediaKey)); mediaUrls.delete(current.mediaKey); }
       rebuildCards();
       closeModal();
-      setStatus('작업물을 삭제했습니다.');
+      setStatus('클라우드에서 작업물을 삭제했습니다.');
     } catch (error) { setStatus(`삭제하지 못했습니다: ${error.message}`); }
   };
 
-  const blobToDataUrl = (blob) => new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(reader.error || new Error('내보내기 파일을 읽을 수 없습니다.'));
-    reader.readAsDataURL(blob);
-  });
-  const exportProjects = async () => {
-    if (!adminMode) return;
-    if (exportButton) exportButton.disabled = true;
-    setStatus('JSON을 준비하고 있습니다…');
+  const renderAuthForm = () => {
+    modalContent.replaceChildren();
+    const form = document.createElement('form');
+    form.className = 'archive-editor-form archive-auth-form';
+    const heading = document.createElement('div'); heading.className = 'archive-editor-heading';
+    const eyebrow = document.createElement('p'); eyebrow.className = 'archive-detail-kicker'; eyebrow.textContent = 'SUPABASE ADMIN';
+    const title = document.createElement('h2'); title.id = 'archiveModalTitle'; title.textContent = '관리자 로그인';
+    heading.append(eyebrow, title);
+    const grid = document.createElement('div'); grid.className = 'archive-editor-grid';
+    const email = document.createElement('input'); email.type = 'email'; email.autocomplete = 'username'; email.required = true; email.placeholder = '이메일';
+    const password = document.createElement('input'); password.type = 'password'; password.autocomplete = 'current-password'; password.required = true; password.placeholder = '비밀번호';
+    grid.append(field('EMAIL', 'email', email), field('PASSWORD', 'password', password));
+    const error = document.createElement('p'); error.className = 'archive-editor-error'; error.setAttribute('role', 'alert');
+    const actions = document.createElement('div'); actions.className = 'archive-editor-actions';
+    const cancel = document.createElement('button'); cancel.type = 'button'; cancel.textContent = '취소'; cancel.addEventListener('click', closeModal);
+    const submit = document.createElement('button'); submit.type = 'submit'; submit.textContent = '로그인';
+    actions.append(cancel, submit); form.append(heading, grid, error, actions); modalContent.append(form);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault(); error.textContent = ''; submit.disabled = true;
+      try {
+        if (!supabaseClient) throw new Error('Supabase CDN을 불러오지 못했습니다.');
+        const { data, error: authError } = await supabaseClient.auth.signInWithPassword({ email: email.value.trim(), password: password.value });
+        if (authError) throw authError;
+        await checkAdminAccess(data.user);
+        if (!isAdminUser) throw new Error('이 계정은 아카이브 관리자 목록에 없습니다.');
+        closeModal(); setStatus('관리자로 로그인했습니다.'); updateAdminAccess();
+      } catch (authError) { error.textContent = authError.message || '로그인할 수 없습니다.'; }
+      finally { submit.disabled = false; }
+    });
+    showModal(authButton);
+  };
+
+  const migrateLegacyProjects = async () => {
+    if (!isAdminUser || !legacyProjects.length) return;
+    if (!window.confirm(`이 브라우저에 저장된 작업물 ${legacyProjects.length}개를 Supabase로 옮길까요?`)) return;
+    if (migrateButton) migrateButton.disabled = true;
+    setStatus('기존 작업물과 미디어를 클라우드로 옮기는 중입니다…');
+    const uploadedPaths = [];
     try {
-      const output = await Promise.all(projects.map(async (project) => {
-        const record = { ...project, tools: [...project.tools] };
-        if (project.mediaKey) {
-          const blob = await getBlob(project.mediaKey);
-          if (blob) { record.source = await blobToDataUrl(blob); record.mediaName = project.mediaName; }
-          delete record.mediaKey;
-        }
-        return record;
-      }));
-      const blob = new Blob([JSON.stringify(output, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a'); link.href = url; link.download = 'switzerland-work-archive.json'; link.click();
-      URL.revokeObjectURL(url);
-      setStatus('업로드 파일을 포함한 JSON을 다운로드했습니다.');
-    } catch (error) { setStatus(`내보내기 실패: ${error.message}`); }
-    finally { if (exportButton) exportButton.disabled = false; }
+      const migrated = [];
+      for (const project of legacyProjects) {
+        const prepared = await prepareForCloud(project);
+        if (prepared.storagePath && prepared.storagePath !== project.storagePath) uploadedPaths.push(prepared.storagePath);
+        migrated.push(prepared);
+      }
+      const migratedIds = new Set(migrated.map((item) => item.id));
+      const merged = [...projects.filter((item) => !migratedIds.has(item.id)), ...migrated];
+      await writeProjects(merged);
+      cloudHasRows = Boolean(merged.length);
+      legacyProjects = [];
+      persist(merged);
+      rebuildCards(); updateAdminAccess();
+      setStatus(`작업물 ${migrated.length}개를 클라우드로 옮겼습니다.`);
+    } catch (error) {
+      await Promise.all(uploadedPaths.map(removeCloudAsset));
+      setStatus(`이전하지 못했습니다: ${error.message || 'Supabase 설정을 확인해 주세요.'}`);
+    } finally { if (migrateButton) migrateButton.disabled = false; }
   };
 
   const close = () => closeModal();
@@ -619,8 +781,31 @@
   filterButtons.forEach((button) => button.addEventListener('click', () => setFilter(button.dataset.archiveFilter || 'all')));
   prevButton?.addEventListener('click', () => moveTo(activeIndex - 1));
   nextButton?.addEventListener('click', () => moveTo(activeIndex + 1));
-  addButton?.addEventListener('click', () => adminMode && renderEditor());
-  exportButton?.addEventListener('click', exportProjects);
+  addButton?.addEventListener('click', () => adminMode && isAdminUser && renderEditor());
+  authButton?.addEventListener('click', async () => {
+    if (!currentUser) { renderAuthForm(); return; }
+    const { error } = await supabaseClient.auth.signOut();
+    if (error) setStatus(`로그아웃하지 못했습니다: ${error.message}`);
+    else { await checkAdminAccess(null); setStatus('로그아웃했습니다.'); }
+  });
+  migrateButton?.addEventListener('click', migrateLegacyProjects);
+
+  if (supabaseClient) {
+    supabaseClient.auth.onAuthStateChange((_event, session) => {
+      const user = session?.user || null;
+      currentUser = user;
+      isAdminUser = false;
+      updateAdminAccess();
+      window.setTimeout(() => checkAdminAccess(user).catch((error) => setStatus(`관리자 권한을 확인하지 못했습니다: ${error.message}`)), 0);
+    });
+    supabaseClient.auth.getSession().then(({ data, error }) => {
+      if (error) throw error;
+      return checkAdminAccess(data.session?.user || null);
+    }).catch((error) => console.warn('[Archive] Could not restore Supabase session.', error));
+    supabaseClient.channel('public-project-archive')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'projects' }, () => loadCloudProjects({ silent: true }))
+      .subscribe();
+  }
 
   let wheelIdleTimer = 0;
   stage.addEventListener('wheel', (event) => {
@@ -687,5 +872,7 @@
   else window.addEventListener('resize', updateCarousel, { passive: true });
 
   rebuildCards();
+  updateAdminAccess();
+  loadCloudProjects({ initial: true });
   if (!adminMode && adminTools) adminTools.remove();
 })();

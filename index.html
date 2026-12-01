@@ -11,6 +11,7 @@
   <link rel="preload" as="image" href="https://commons.wikimedia.org/wiki/Special:FilePath/Leonardo_DiCaprio.jpeg">
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@300;400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="./bgm.js" defer></script>
   <script src="./intro.js" defer></script>
   <script src="./paris-switzerland.js" defer></script>
@@ -188,8 +189,9 @@
                   <button type="button" class="archive-filter" data-archive-filter="projects" aria-pressed="false">[ PROJECTS ]</button>
                 </nav>
                 <div class="archive-admin-tools" data-archive-admin-tools hidden>
+                  <button type="button" data-archive-auth>Supabase 로그인</button>
                   <button type="button" data-archive-add>+ 작업물 추가</button>
-                  <button type="button" data-archive-export>JSON 내보내기</button>
+                  <button type="button" data-archive-migrate hidden>브라우저 작업물 옮기기</button>
                   <span data-archive-admin-status role="status" aria-live="polite"></span>
                 </div>
               </header>

@@ -2046,6 +2046,7 @@ body.paris-cinema-active .paris-cinema-scrim::after { transform: scaleY(1); }
 }
 .archive-admin-tools button:hover, .archive-detail-admin-actions button:hover, .archive-editor-actions button:hover { border-color: rgba(255,255,255,.78); background: rgba(255,255,255,.12); transform: translateY(-1px); }
 .archive-admin-tools button:disabled { opacity: .5; cursor: wait; }
+.archive-admin-tools [hidden] { display: none !important; }
 .archive-admin-tools [role="status"] { max-width: 210px; color: rgba(245,243,237,.7); font: 400 8px/1.35 var(--mono); }
 .archive-detail-modal { position: absolute; z-index: 30; inset: 0; display: grid; place-items: center; padding: clamp(16px,4vw,64px); opacity: 0; visibility: hidden; transition: opacity .26s ease, visibility .26s ease; }
 .archive-detail-modal[hidden] { display: none !important; }
@@ -2086,6 +2087,7 @@ body.paris-cinema-active .paris-cinema-scrim::after { transform: scaleY(1); }
 .archive-editor-error { min-height: 1.2em; margin: 10px 0 0; color: #ffd9d3; font: 400 10px/1.45 "Manrope",sans-serif; }
 .archive-editor-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 12px; }
 .archive-editor-actions button[type="submit"] { background: rgba(245,243,237,.18); }
+.archive-auth-form { max-width: 620px; }
 @media (max-width: 760px) {
   .scene-page--archive .swiss-archive__header { top: 17%; align-items: start; }
   .archive-admin-tools { width: 100%; flex-wrap: wrap; margin-left: 0; }
