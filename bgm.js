@@ -49,7 +49,7 @@
     if (soundButton) {
       soundButton.textContent = playing
         ? 'SOUND ON'
-        : mediaHolds && wantsPlay
+        : (mediaHolds || audio.dataset.portfolioPaused === 'true') && wantsPlay
           ? 'SOUND PAUSED'
           : !cosmosPlaybackRequested
             ? (wantsPlay ? 'SOUND READY' : 'SOUND OFF')
@@ -191,6 +191,13 @@
 
   soundButton?.addEventListener('click', async () => {
     userChangedDuringMedia = mediaHolds > 0;
+    if (audio.paused && audio.dataset.portfolioPaused === 'true' && wantsPlay) {
+      wantsPlay = false;
+      playRequested = false;
+      writeStorage(playPreferenceKey, 'off');
+      paint();
+      return;
+    }
     if (audio.paused || audio.ended) {
       wantsPlay = true;
       writeStorage(playPreferenceKey, 'on');
@@ -260,14 +267,16 @@
   audio.addEventListener('volumechange', paint);
 
   document.addEventListener('play', (event) => {
-    if (event.target instanceof HTMLVideoElement && !event.target.dataset.bgmHold) {
-      event.target.dataset.bgmHold = '1';
+    if (event.target instanceof HTMLVideoElement
+      && event.target.dataset.bgmHoldEnabled === 'true'
+      && event.target.dataset.bgmHoldActive !== 'true') {
+      event.target.dataset.bgmHoldActive = 'true';
       pauseForMedia();
     }
   }, true);
   document.addEventListener('pause', (event) => {
-    if (event.target instanceof HTMLVideoElement && event.target.dataset.bgmHold === '1') {
-      delete event.target.dataset.bgmHold;
+    if (event.target instanceof HTMLVideoElement && event.target.dataset.bgmHoldActive === 'true') {
+      delete event.target.dataset.bgmHoldActive;
       resumeFromMedia();
     }
   }, true);

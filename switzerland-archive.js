@@ -822,6 +822,7 @@
     } else if (project.type === 'video') {
       const video = document.createElement('video');
       video.className = 'archive-detail-video';
+      video.dataset.bgmHoldEnabled = 'true';
       video.controls = true;
       video.playsInline = true;
       video.preload = 'metadata';
