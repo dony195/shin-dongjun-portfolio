@@ -317,14 +317,7 @@
       return;
     }
     const rows = data || [];
-    const parisRows = rows.filter((row) => String(row.id || '').startsWith(PARIS_CONFIG_PREFIX));
     const archiveRows = rows.filter((row) => !String(row.id || '').startsWith(PARIS_CONFIG_PREFIX));
-    window.dispatchEvent(new CustomEvent('portfolio:paris-tracks-loaded', {
-      detail: parisRows.map((row) => ({
-        index: Math.max(0, Number(String(row.id).slice(PARIS_CONFIG_PREFIX.length)) - 1),
-        title: row.title || '', description: row.description || '', youtubeUrl: row.link || '', role: row.role || ''
-      }))
-    }));
     cloudHasRows = Boolean(archiveRows.length);
     projects = cloudHasRows
       ? archiveRows.map(fromDatabase)
@@ -344,32 +337,66 @@
       return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
     } catch { return ''; }
   };
+  const normalizeParisRow = (row, index) => ({
+    index,
+    trackNo: Number(row.track_no) || index + 1,
+    title: String(row.title || ''),
+    subtitle: String(row.subtitle || ''),
+    description: String(row.description || ''),
+    previewUrl: String(row.preview_url || ''),
+    previewStoragePath: String(row.preview_storage_path || ''),
+    youtubeUrl: String(row.youtube_url || '')
+  });
   const loadParisTracks = async () => {
     if (!supabaseClient) return [];
-    const { data, error } = await supabaseClient.from('projects')
-      .select('id,title,description,role,link')
+    const { data, error } = await supabaseClient.from('paris_tracks').select('*').order('track_no', { ascending: true });
+    if (!error) return data?.length ? data.map((row, index) => normalizeParisRow(row, index)) : [];
+    if (error) console.warn('[Archive] Could not load the Paris tracks table; checking the previous project-based settings.', error);
+
+    // Keep older Paris settings visible until the new dedicated table is populated.
+    const legacy = await supabaseClient.from('projects').select('id,title,description,role,link')
       .like('id', `${PARIS_CONFIG_PREFIX}%`);
+    if (legacy.error) {
+      if (error) throw error;
+      throw legacy.error;
+    }
+    return (legacy.data || []).map((row) => {
+      const index = Math.max(0, Number(String(row.id).slice(PARIS_CONFIG_PREFIX.length)) - 1);
+      return { index, trackNo: index + 1, title: row.title || '', subtitle: row.role || '', description: row.description || '', youtubeUrl: row.link || '', previewUrl: '', previewStoragePath: '' };
+    });
+  };
+  const publishParisTracks = (items) => window.dispatchEvent(new CustomEvent('portfolio:paris-tracks-loaded', { detail: items }));
+  const uploadParisPreview = async (file, index) => {
+    if (!supabaseClient || !isAdminUser) throw new Error('Supabase 관리자 로그인이 필요합니다.');
+    if (!file || !/\.mp4$/i.test(file.name) || (file.type && file.type !== 'video/mp4')) throw new Error('미리보기 영상은 MP4 파일로 선택해 주세요.');
+    const nonce = window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const path = `paris/tracks/${String(Number(index) + 1).padStart(2, '0')}/${nonce}-${safeFilePart(file.name)}`;
+    const { error } = await supabaseClient.storage.from(STORAGE_BUCKET).upload(path, file, {
+      cacheControl: '3600', upsert: false, contentType: 'video/mp4'
+    });
     if (error) throw error;
-    return (data || []).map((row) => ({
-      index: Math.max(0, Number(String(row.id).slice(PARIS_CONFIG_PREFIX.length)) - 1),
-      title: row.title || '', description: row.description || '', youtubeUrl: row.link || '', role: row.role || ''
-    }));
+    const { data } = supabaseClient.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+    return { previewUrl: data.publicUrl, previewStoragePath: path };
   };
   const saveParisTracks = async (items) => {
     if (!supabaseClient || !isAdminUser) throw new Error('Supabase 관리자 로그인이 필요합니다.');
     if (!Array.isArray(items) || items.length !== 3) throw new Error('대표작 3개 트랙을 모두 입력해 주세요.');
     const rows = items.map((item, index) => ({
-      id: `${PARIS_CONFIG_PREFIX}${String(index + 1).padStart(2, '0')}`,
-      type: 'video', title: String(item.title || '').trim(), category: 'projects', label: 'PARIS SHOWCASE',
-      description: String(item.description || '').trim(), role: String(item.role || '').trim(),
-      source: './assets/Still Here With This Glass.mp4', link: String(item.youtubeUrl || '').trim(), segment: index * 3
+      track_no: index + 1,
+      title: String(item.title || '').trim(),
+      subtitle: String(item.subtitle || '').trim(),
+      description: String(item.description || '').trim(),
+      preview_url: safeExternalUrl(String(item.previewUrl || '').trim()),
+      preview_storage_path: String(item.previewStoragePath || '').trim(),
+      youtube_url: String(item.youtubeUrl || '').trim(),
+      updated_at: new Date().toISOString()
     }));
     if (rows.some((item) => !item.title)) throw new Error('각 대표작의 제목을 입력해 주세요.');
-    const { error } = await supabaseClient.from('projects').upsert(rows, { onConflict: 'id' });
+    if (rows.some((item) => item.youtube_url && !window.PortfolioYouTube?.parse(item.youtube_url))) throw new Error('YouTube 링크 형식을 확인해 주세요.');
+    if (items.some((item) => item.previewUrl && !safeExternalUrl(String(item.previewUrl)))) throw new Error('미리보기 영상 URL을 확인해 주세요.');
+    const { error } = await supabaseClient.from('paris_tracks').upsert(rows, { onConflict: 'track_no' });
     if (error) throw error;
-    window.dispatchEvent(new CustomEvent('portfolio:paris-tracks-loaded', {
-      detail: rows.map((row, index) => ({ index, title: row.title, description: row.description, youtubeUrl: row.link, role: row.role }))
-    }));
+    publishParisTracks(rows.map((row, index) => normalizeParisRow(row, index)));
     return rows;
   };
   const stopPreviews = () => cards.forEach((item) => {
@@ -1245,8 +1272,16 @@
   window.PortfolioArchiveAdmin = Object.freeze({
     isAdmin: () => isAdminUser,
     loadParisTracks,
-    saveParisTracks
+    saveParisTracks,
+    uploadParisPreview
   });
+  if (supabaseClient) {
+    supabaseClient.channel('portfolio-paris-tracks-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'paris_tracks' }, () => {
+        loadParisTracks().then(publishParisTracks).catch((error) => console.warn('[Archive] Could not refresh live Paris tracks.', error));
+      })
+      .subscribe();
+  }
   window.dispatchEvent(new Event('portfolio:archive-ready'));
   rebuildCards();
   updateAdminAccess();

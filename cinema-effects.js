@@ -90,7 +90,7 @@
     const parisFrame = target?.closest('.scene-page--featured.is-active .paris-video-frame');
     const swissProject = target?.closest('.scene-page--archive.is-active .swiss-project');
     const swissActive = swissProject?.classList.contains('is-active');
-    const context = parisFrame ? 'PLAY ▶' : swissProject ? (swissActive ? 'VIEW ↗' : 'SLIDE ↔') : '';
+    const context = parisFrame ? 'WATCH FULL ▶' : swissProject ? (swissActive ? 'VIEW ↗' : 'SLIDE ↔') : '';
     const interactive = target?.closest('a, button, input, textarea, select, [role="button"]');
     label.textContent = context;
     cursor.classList.toggle('is-context', Boolean(context));

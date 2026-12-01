@@ -160,13 +160,13 @@
           <section class="scene-page scene-page--featured" data-scene-page="2" aria-labelledby="pageFeaturedTitle" hidden>
             <p class="scene-index">03 <span>PARIS</span></p>
             <div class="paris-showcase">
-              <div class="paris-video-frame">
+              <div class="paris-video-frame" tabindex="0" role="group" aria-label="개인 대표작 미리보기 및 풀버전 영상">
                 <video id="parisShowcaseVideo" loop playsinline preload="metadata" aria-label="대표 작업 미리보기 영상">
                   <source src="./assets/Still Here With This Glass.mp4" type="video/mp4">
                 </video>
                 <button class="paris-preview-prompt" type="button" data-paris-preview-toggle aria-label="영상 미리보기 재생" aria-pressed="false">
                   <span class="paris-preview-prompt__ring" aria-hidden="true"><span>▶</span></span>
-                  <span class="paris-preview-prompt__label">HOVER TO WATCH</span>
+                  <span class="paris-preview-prompt__label">HOVER TO PREVIEW</span>
                 </button>
                 <div class="paris-project-copy" aria-live="polite">
                   <p class="paris-project-number" id="parisProjectNumber">01 <span>/ 03</span></p>
@@ -177,9 +177,9 @@
                 </div>
               </div>
               <nav class="paris-project-tracks" aria-label="파리 대표 작업 선택">
-                <button class="paris-track is-active" type="button" aria-pressed="true" data-paris-track="0"><span class="paris-track__number">01</span><span class="paris-track__name">MAIN SHOWREEL</span></button>
-                <button class="paris-track" type="button" aria-pressed="false" data-paris-track="1"><span class="paris-track__number">02</span><span class="paris-track__name">PERSONAL BEST</span></button>
-                <button class="paris-track" type="button" aria-pressed="false" data-paris-track="2"><span class="paris-track__number">03</span><span class="paris-track__name">TEAM BEST</span></button>
+                <button class="paris-track is-active" type="button" aria-pressed="true" data-paris-track="0"><span class="paris-track__number">01</span><span class="paris-track__name">PERSONAL BEST</span></button>
+                <button class="paris-track" type="button" aria-pressed="false" data-paris-track="1"><span class="paris-track__number">02</span><span class="paris-track__name">TEAM BEST</span></button>
+                <button class="paris-track" type="button" aria-pressed="false" data-paris-track="2"><span class="paris-track__number">03</span><span class="paris-track__name">MAIN SHOWREEL</span></button>
               </nav>
             </div>
             <div id="featuredWorkReveal" hidden aria-hidden="true"></div>
