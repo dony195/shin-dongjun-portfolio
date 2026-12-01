@@ -12,7 +12,10 @@
     { src: './Still Here With This Glass.mp4', label: 'Still Here With This Glass' },
     { src: './Walking Through The Exhibit.mp3', label: 'Walking Through The Exhibit' },
     { src: './assets/chet-baker-everything-happens-to-me.m4a', label: 'Chet Baker — Everything Happens to Me' },
-    { src: './assets/sia-snowman.m4a', label: 'Sia — Snowman' }
+    { src: './assets/sia-snowman.m4a', label: 'Sia — Snowman' },
+    { src: './assets/It Keeps Getting Softer.m4a', label: 'It Keeps Getting Softer' },
+    { src: './assets/Let the Stew Go Long.m4a', label: 'Let the Stew Go Long' },
+    { src: './assets/We Are Not Going Out.m4a', label: 'We Are Not Going Out' }
   ];
 
   const readStorage = (key, fallback) => {
@@ -23,7 +26,7 @@
   };
 
   const playPreferenceKey = 'sdj-bgm-cosmos-autoplay-v3';
-  // Pick a fresh random opening track for each visit; subsequent tracks advance in order.
+  // Start each visit at a random track, then continue forward through the playlist and wrap.
   let trackIndex = Math.floor(Math.random() * tracks.length);
   let lastVolume = Number(readStorage('sdj-mp4-volume', '.42'));
   if (!Number.isFinite(lastVolume)) lastVolume = .42;

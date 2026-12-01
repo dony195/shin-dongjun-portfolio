@@ -65,6 +65,10 @@
   let cameraTransitionDuration = 0;
   let currentPopupCity = -1;
   let terraceTimer = 0;
+  let cleanViewPinned = false;
+  let cleanViewPointerInside = false;
+  let cleanViewFocusActive = false;
+  let cleanViewHoverSuppressed = false;
   let seoulPauseArmed = false;
   let seoulExitQueued = false;
   let seoulPauseTimer = 0;
@@ -247,7 +251,15 @@
   const cityPositionAt = (progress) => {
     return Math.max(0, Math.min(cityScenes.length - 1, progress - 1));
   };
+  const updateCleanViewPreview = () => {
+    const showPreview = (cleanViewPointerInside || cleanViewFocusActive) && !cleanViewPinned && !cleanViewHoverSuppressed;
+    document.body.classList.toggle('clean-view-preview', showPreview);
+  };
   const setTerraceView = (showOutside) => {
+    cleanViewPinned = showOutside;
+    if (!showOutside && (cleanViewPointerInside || cleanViewFocusActive)) cleanViewHoverSuppressed = true;
+    if (showOutside) cleanViewHoverSuppressed = false;
+    updateCleanViewPreview();
     if (document.body.classList.contains('terrace-view') === showOutside) return;
     document.body.classList.toggle('terrace-view', showOutside);
     document.body.classList.add('terrace-transitioning');
@@ -261,8 +273,26 @@
     backgroundToggle.setAttribute('aria-label', showOutside ? 'Back' : '창 밖을 바라보기');
     backgroundToggle.setAttribute('aria-pressed', String(showOutside));
   };
+  backgroundToggle?.addEventListener('pointerenter', () => {
+    cleanViewPointerInside = true;
+    updateCleanViewPreview();
+  });
+  backgroundToggle?.addEventListener('pointerleave', () => {
+    cleanViewPointerInside = false;
+    cleanViewHoverSuppressed = false;
+    updateCleanViewPreview();
+  });
+  backgroundToggle?.addEventListener('focus', () => {
+    cleanViewFocusActive = true;
+    updateCleanViewPreview();
+  });
+  backgroundToggle?.addEventListener('blur', () => {
+    cleanViewFocusActive = false;
+    cleanViewHoverSuppressed = false;
+    updateCleanViewPreview();
+  });
   backgroundToggle?.addEventListener('click', () => {
-    setTerraceView(!document.body.classList.contains('terrace-view'));
+    setTerraceView(!cleanViewPinned);
   });
   const updateCityBackdrop = (cityPosition, opacity) => {
     if (cityBackdropLayers.some((layer) => !layer)) return;
