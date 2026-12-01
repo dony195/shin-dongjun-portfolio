@@ -905,12 +905,41 @@
   }
 
   let wheelIdleTimer = 0;
+  const updatePageWheelLock = (duration = 450) => {
+    window.swissCarouselWheelLockUntil = Math.max(
+      Number(window.swissCarouselWheelLockUntil) || 0,
+      performance.now() + duration
+    );
+  };
+  const transitionTime = (value) => {
+    const amount = Number.parseFloat(value) || 0;
+    return value.trim().endsWith('ms') ? amount : amount * 1000;
+  };
+  const carouselMotionDuration = (element) => {
+    if (!element) return 0;
+    const style = getComputedStyle(element);
+    const durations = style.transitionDuration.split(',').map(transitionTime);
+    const delays = style.transitionDelay.split(',').map(transitionTime);
+    return Math.max(0, ...durations.map((duration, index) => duration + delays[index % delays.length]));
+  };
+  const isInsideCardTrackHeight = (clientY) => {
+    const stageRect = stage.getBoundingClientRect();
+    const cardRects = visibleCards
+      .filter((item) => !item.element.hidden)
+      .map((item) => item.element.getBoundingClientRect())
+      .filter((rect) => rect.width > 1 && rect.height > 1);
+    if (!cardRects.length) return false;
+    const cardTop = Math.min(...cardRects.map((rect) => rect.top));
+    const cardBottom = Math.max(...cardRects.map((rect) => rect.bottom));
+    const top = Math.max(stageRect.top, cardTop);
+    const bottom = Math.min(stageRect.bottom, cardBottom);
+    return clientY >= top && clientY <= bottom;
+  };
   stage.addEventListener('wheel', (event) => {
-    const target = event.target instanceof Element ? event.target : null;
-    const overCardArtwork = target?.closest('.swiss-project__media img, .swiss-project__media video');
-    if (!overCardArtwork || !stage.contains(overCardArtwork)) return;
+    if (section.hidden || !section.classList.contains('is-active') || !isInsideCardTrackHeight(event.clientY)) return;
     event.preventDefault();
-    event.stopPropagation();
+    event.stopImmediatePropagation();
+    updatePageWheelLock(450);
     const now = performance.now();
     const elapsed = lastWheelAt ? Math.max(8, now - lastWheelAt) : 16;
     const delta = event.deltaY * (event.deltaMode === 1 ? 24 : event.deltaMode === 2 ? innerHeight : 1);
@@ -928,8 +957,9 @@
       const direction = Math.sign(impulse);
       const steps = Math.max(1, Math.min(5, Math.round(Math.abs(impulse) / 165)));
       moveTo(activeIndex + direction * steps);
+      updatePageWheelLock(carouselMotionDuration(visibleCards[activeIndex]?.element) + 450);
     }, 95);
-  }, { passive: false });
+  }, { capture: true, passive: false });
   stage.addEventListener('keydown', (event) => {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault();

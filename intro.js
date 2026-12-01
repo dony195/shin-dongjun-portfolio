@@ -260,6 +260,11 @@
     if (!showOutside && (cleanViewPointerInside || cleanViewFocusActive)) cleanViewHoverSuppressed = true;
     if (showOutside) cleanViewHoverSuppressed = false;
     updateCleanViewPreview();
+    if (backgroundToggle) {
+      backgroundToggle.textContent = showOutside ? '화면으로 돌아오기' : '창 밖을 바라보기';
+      backgroundToggle.setAttribute('aria-label', showOutside ? '화면으로 돌아오기' : '창 밖을 바라보기');
+      backgroundToggle.setAttribute('aria-pressed', String(showOutside));
+    }
     if (document.body.classList.contains('terrace-view') === showOutside) return;
     document.body.classList.toggle('terrace-view', showOutside);
     document.body.classList.add('terrace-transitioning');
@@ -268,10 +273,6 @@
       document.body.classList.remove('terrace-transitioning');
       terraceTimer = 0;
     }, 1250);
-    if (!backgroundToggle) return;
-    backgroundToggle.textContent = showOutside ? 'Back' : '창 밖을 바라보기';
-    backgroundToggle.setAttribute('aria-label', showOutside ? 'Back' : '창 밖을 바라보기');
-    backgroundToggle.setAttribute('aria-pressed', String(showOutside));
   };
   backgroundToggle?.addEventListener('pointerenter', () => {
     cleanViewPointerInside = true;
@@ -279,7 +280,7 @@
   });
   backgroundToggle?.addEventListener('pointerleave', () => {
     cleanViewPointerInside = false;
-    cleanViewHoverSuppressed = false;
+    if (!cleanViewFocusActive) cleanViewHoverSuppressed = false;
     updateCleanViewPreview();
   });
   backgroundToggle?.addEventListener('focus', () => {
@@ -288,12 +289,27 @@
   });
   backgroundToggle?.addEventListener('blur', () => {
     cleanViewFocusActive = false;
-    cleanViewHoverSuppressed = false;
+    if (!cleanViewPointerInside) cleanViewHoverSuppressed = false;
     updateCleanViewPreview();
   });
   backgroundToggle?.addEventListener('click', () => {
     setTerraceView(!cleanViewPinned);
   });
+  const exitCleanView = () => {
+    if (cleanViewPinned || document.body.classList.contains('terrace-view')) {
+      setTerraceView(false);
+      return;
+    }
+    cleanViewHoverSuppressed = cleanViewPointerInside || cleanViewFocusActive;
+    updateCleanViewPreview();
+  };
+  document.addEventListener('wheel', (event) => {
+    if (Math.abs(event.deltaY) > 0 && (cleanViewPinned || document.body.classList.contains('terrace-view') || document.body.classList.contains('clean-view-preview'))) exitCleanView();
+  }, { capture: true, passive: true });
+  sceneNavButtons.forEach((button) => button.addEventListener('click', exitCleanView));
+  window.addEventListener('keydown', (event) => { if (event.key === 'Escape') exitCleanView(); });
+  window.addEventListener('popstate', exitCleanView);
+  window.addEventListener('hashchange', exitCleanView);
   const updateCityBackdrop = (cityPosition, opacity) => {
     if (cityBackdropLayers.some((layer) => !layer)) return;
     const currentIndex = Math.floor(cityPosition + 1e-7);
@@ -498,6 +514,11 @@
   });
   window.addEventListener('wheel', (event) => {
     if (!cameraReady) return;
+    if (performance.now() < (Number(window.swissCarouselWheelLockUntil) || 0)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
     if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     const multiplier = event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? window.innerHeight : 1;
     const delta = event.deltaY * multiplier;
@@ -509,6 +530,7 @@
       const gestureDelta = wheelGestureDelta;
       wheelGestureDelta = 0;
       wheelGestureTimer = 0;
+      if (performance.now() < (Number(window.swissCarouselWheelLockUntil) || 0)) return;
       if (Math.abs(gestureDelta) >= 18) requestCameraProgress(Math.sign(gestureDelta));
     }, 72);
   }, { passive: false });

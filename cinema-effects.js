@@ -48,15 +48,21 @@
   const cursor = document.createElement('span');
   cursor.className = 'cinematic-cursor';
   cursor.setAttribute('aria-hidden', 'true');
-  const dot = document.createElement('span');
-  dot.className = 'cinematic-cursor__dot';
   const ring = document.createElement('span');
   ring.className = 'cinematic-cursor__ring';
   const label = document.createElement('span');
   label.className = 'cinematic-cursor__label';
   ring.append(label);
-  cursor.append(dot, ring);
+  const crosshair = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  crosshair.classList.add('cinematic-cursor__crosshair');
+  crosshair.setAttribute('viewBox', '0 0 14 14');
+  crosshair.setAttribute('aria-hidden', 'true');
+  const crosshairLines = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  crosshairLines.setAttribute('d', 'M7 .5v4M7 9.5v4M.5 7h4M9.5 7h4');
+  crosshair.append(crosshairLines);
+  cursor.append(ring, crosshair);
   document.body.append(cursor);
+  document.documentElement.classList.add('has-cinematic-cursor');
 
   let targetX = -24;
   let targetY = -24;
@@ -68,13 +74,14 @@
     frame = 0;
     ringX += (targetX - ringX) * .14;
     ringY += (targetY - ringY) * .14;
-    ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) translate(-50%, -50%)`;
+    const cursorTransform = `translate3d(${ringX}px, ${ringY}px, 0) translate(-50%, -50%)`;
+    ring.style.transform = cursorTransform;
+    crosshair.style.transform = cursorTransform;
     if (Math.abs(targetX - ringX) + Math.abs(targetY - ringY) > .2) frame = requestAnimationFrame(render);
   };
   const move = (event) => {
     targetX = event.clientX;
     targetY = event.clientY;
-    dot.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) translate(-50%, -50%)`;
     if (!visible) { visible = true; cursor.classList.add('is-visible'); }
     const target = event.target instanceof Element ? event.target : null;
     const parisFrame = target?.closest('.scene-page--featured.is-active .paris-video-frame');
@@ -92,7 +99,12 @@
   document.addEventListener('pointermove', move, { passive: true });
   document.documentElement.addEventListener('pointerleave', hide);
   window.addEventListener('blur', hide);
-  finePointer.addEventListener?.('change', (event) => { if (!event.matches) cursor.remove(); });
+  finePointer.addEventListener?.('change', (event) => {
+    if (!event.matches) {
+      cursor.remove();
+      document.documentElement.classList.remove('has-cinematic-cursor');
+    }
+  });
 })();
 
 (() => {
