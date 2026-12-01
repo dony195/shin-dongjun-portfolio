@@ -370,6 +370,7 @@
     if (showReturnMessage !== returnMessageVisible) {
       returnMessageVisible = showReturnMessage;
       portfolioHeading.classList.toggle('return-message', showReturnMessage);
+      document.body.classList.toggle('return-message-visible', showReturnMessage);
       portfolioHeading.setAttribute('aria-label', showReturnMessage ? '“SEE YOU AGAIN”' : 'PORTFOLIO');
       firstLine.textContent = showReturnMessage ? '“SEE YOU AGAIN”' : 'PORT';
       secondLine.textContent = showReturnMessage ? '' : 'FOLIO';
@@ -476,7 +477,6 @@
     seoulPauseTimer = 0;
   };
   backToTopButton?.addEventListener('click', () => {
-    if (!cameraReady) return;
     clearSeoulPause();
     if (document.body.classList.contains('terrace-view')) setTerraceView(false);
     setCameraTarget(0, { direct: true });

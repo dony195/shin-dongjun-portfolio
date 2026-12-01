@@ -300,8 +300,8 @@ body.portfolio-entering .portfolio-wordmark {
 .portfolio-wordmark.return-message .portfolio-line { min-height: 1.2em; }
 .portfolio-wordmark.return-message .portfolio-line:empty { display: none; }
 .back-to-top-button {
-  position: absolute;
-  z-index: 2;
+  position: fixed;
+  z-index: 30;
   top: calc(50% + 44px);
   left: 50%;
   padding: 8px 12px;
@@ -321,7 +321,7 @@ body.portfolio-entering .portfolio-wordmark {
   transition: opacity .3s ease, transform .3s ease, visibility 0s linear .3s, border-color .25s ease, background .25s ease;
   cursor: pointer;
 }
-.portfolio-wordmark.return-message ~ .back-to-top-button {
+body.return-message-visible .back-to-top-button {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
