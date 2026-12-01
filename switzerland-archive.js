@@ -10,6 +10,7 @@
   const SUPABASE_URL = 'https://iezmajdwatziykrxgmcc.supabase.co';
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_2VpUu0blrzcSKY5b0Fn7bw_7HIeVb94';
   const STORAGE_BUCKET = 'portfolio-assets';
+  const PARIS_CONFIG_PREFIX = '__paris-showcase-track-';
   const supabaseClient = window.supabase?.createClient
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
     : null;
@@ -209,6 +210,7 @@
     return toolOptions.find((tool) => tool.slice(1).toLocaleLowerCase() === name) || '';
   };
   const setStatus = (message) => { if (adminStatus) adminStatus.textContent = message; };
+  const publishAdminState = () => window.dispatchEvent(new CustomEvent('portfolio:admin-state', { detail: { isAdmin: isAdminUser } }));
   const updateAdminAccess = () => {
     if (authButton) authButton.textContent = currentUser ? '로그아웃' : 'Supabase 로그인';
     if (addButton) addButton.disabled = !isAdminUser;
@@ -218,10 +220,11 @@
     currentUser = user || null;
     isAdminUser = false;
     updateAdminAccess();
-    if (!currentUser || !supabaseClient) return;
+    if (!currentUser || !supabaseClient) { publishAdminState(); return; }
     const { data, error } = await supabaseClient.rpc('is_portfolio_admin');
     isAdminUser = !error && data === true;
     updateAdminAccess();
+    publishAdminState();
     if (currentUser && !isAdminUser) setStatus('로그인 계정에 관리자 권한이 없습니다.');
   };
   const fromDatabase = (row, index) => normalizeProject({
@@ -313,9 +316,18 @@
       console.warn('[Archive] Could not load Supabase projects.', error);
       return;
     }
-    cloudHasRows = Boolean(data?.length);
+    const rows = data || [];
+    const parisRows = rows.filter((row) => String(row.id || '').startsWith(PARIS_CONFIG_PREFIX));
+    const archiveRows = rows.filter((row) => !String(row.id || '').startsWith(PARIS_CONFIG_PREFIX));
+    window.dispatchEvent(new CustomEvent('portfolio:paris-tracks-loaded', {
+      detail: parisRows.map((row) => ({
+        index: Math.max(0, Number(String(row.id).slice(PARIS_CONFIG_PREFIX.length)) - 1),
+        title: row.title || '', description: row.description || '', youtubeUrl: row.link || '', role: row.role || ''
+      }))
+    }));
+    cloudHasRows = Boolean(archiveRows.length);
     projects = cloudHasRows
-      ? data.map(fromDatabase)
+      ? archiveRows.map(fromDatabase)
       : (initial && adminMode && legacyProjects.length ? legacyProjects : defaultProjects).map(normalizeProject);
     rebuildCards();
     if (!silent && !cloudHasRows && adminMode && legacyProjects.length) setStatus(`이 브라우저에 기존 작업물 ${legacyProjects.length}개가 있습니다. 로그인 후 클라우드로 옮길 수 있어요.`);
@@ -331,6 +343,34 @@
       const url = new URL(value);
       return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
     } catch { return ''; }
+  };
+  const loadParisTracks = async () => {
+    if (!supabaseClient) return [];
+    const { data, error } = await supabaseClient.from('projects')
+      .select('id,title,description,role,link')
+      .like('id', `${PARIS_CONFIG_PREFIX}%`);
+    if (error) throw error;
+    return (data || []).map((row) => ({
+      index: Math.max(0, Number(String(row.id).slice(PARIS_CONFIG_PREFIX.length)) - 1),
+      title: row.title || '', description: row.description || '', youtubeUrl: row.link || '', role: row.role || ''
+    }));
+  };
+  const saveParisTracks = async (items) => {
+    if (!supabaseClient || !isAdminUser) throw new Error('Supabase 관리자 로그인이 필요합니다.');
+    if (!Array.isArray(items) || items.length !== 3) throw new Error('대표작 3개 트랙을 모두 입력해 주세요.');
+    const rows = items.map((item, index) => ({
+      id: `${PARIS_CONFIG_PREFIX}${String(index + 1).padStart(2, '0')}`,
+      type: 'video', title: String(item.title || '').trim(), category: 'projects', label: 'PARIS SHOWCASE',
+      description: String(item.description || '').trim(), role: String(item.role || '').trim(),
+      source: './assets/Still Here With This Glass.mp4', link: String(item.youtubeUrl || '').trim(), segment: index * 3
+    }));
+    if (rows.some((item) => !item.title)) throw new Error('각 대표작의 제목을 입력해 주세요.');
+    const { error } = await supabaseClient.from('projects').upsert(rows, { onConflict: 'id' });
+    if (error) throw error;
+    window.dispatchEvent(new CustomEvent('portfolio:paris-tracks-loaded', {
+      detail: rows.map((row, index) => ({ index, title: row.title, description: row.description, youtubeUrl: row.link, role: row.role }))
+    }));
+    return rows;
   };
   const stopPreviews = () => cards.forEach((item) => {
     item.previewRequested = false;
@@ -656,7 +696,8 @@
     toolsBlock.append(toolsLabel, toolsValue);
     copy.append(header, specBox, descriptionBlock, toolsBlock);
     const linkUrl = safeExternalUrl(project.link);
-    if (linkUrl) {
+    const youtubeLink = window.PortfolioYouTube?.parse(project.link) || null;
+    if (linkUrl && !youtubeLink) {
       const link = document.createElement('a');
       link.className = 'archive-detail-link';
       link.href = linkUrl;
@@ -675,10 +716,12 @@
       actions.append(edit, remove); copy.append(actions);
     }
     const supplemental = [
+      ...(youtubeLink ? [['youtube', 'PROJECT LINK · YOUTUBE', project.link]] : []),
       ['shortform', '02. 숏폼 영상', project.shortformUrl],
       ['longform', '03. 롱폼 영상', project.longformUrl],
       ['website', '04. 웹사이트', project.siteUrl]
-    ].map(([key, label, value]) => ({ key, label, url: safeExternalUrl(value) })).filter((item) => item.url);
+    ].map(([key, label, value]) => ({ key, label, url: safeExternalUrl(value), youtube: window.PortfolioYouTube?.parse(value) || null }))
+      .filter((item) => item.url);
     if (supplemental.length) {
       const viewer = document.createElement('div'); viewer.className = 'archive-detail-viewer';
       const tabs = document.createElement('nav'); tabs.className = 'archive-detail-viewer-tabs'; tabs.setAttribute('aria-label', '프로젝트 결과물');
@@ -708,6 +751,20 @@
         }
         const item = supplemental.find((entry) => entry.key === key);
         if (!item) return;
+        if (item.youtube) {
+          const playerFrame = document.createElement('div');
+          playerFrame.className = `archive-detail-youtube-frame${item.youtube.isShort || item.key === 'shortform' ? ' is-vertical' : ''}`;
+          const iframe = document.createElement('iframe');
+          iframe.className = 'archive-detail-youtube';
+          iframe.src = item.youtube.embedUrl;
+          iframe.title = `${project.title} ${item.label}`;
+          iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+          iframe.allowFullscreen = true;
+          iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+          playerFrame.append(iframe);
+          pane.append(playerFrame);
+          return;
+        }
         const card = document.createElement('div'); card.className = 'archive-detail-external-card';
         const label = document.createElement('span'); label.textContent = item.label;
         const host = document.createElement('small'); host.textContent = new URL(item.url).hostname.replace(/^www\./, '');
@@ -718,7 +775,9 @@
         const button = document.createElement('button'); button.type = 'button'; button.dataset.viewerTab = item.key; button.textContent = item.label;
         button.setAttribute('aria-pressed', 'false'); button.addEventListener('click', () => activateViewerTab(item.key)); tabs.append(button);
       });
-      viewer.append(tabs, pane); mediaColumn.append(viewer); activateViewerTab('main');
+      viewer.append(tabs, pane); mediaColumn.append(viewer);
+      const firstYoutube = supplemental.find((item) => item.youtube);
+      activateViewerTab(firstYoutube?.key || 'main');
     } else mediaColumn.append(media);
     layout.append(mediaColumn, copy);
     modalContent.append(layout);
@@ -1183,6 +1242,12 @@
   if (resizeObserver) resizeObserver.observe(stage);
   else window.addEventListener('resize', updateCarousel, { passive: true });
 
+  window.PortfolioArchiveAdmin = Object.freeze({
+    isAdmin: () => isAdminUser,
+    loadParisTracks,
+    saveParisTracks
+  });
+  window.dispatchEvent(new Event('portfolio:archive-ready'));
   rebuildCards();
   updateAdminAccess();
   loadCloudProjects({ initial: true });

@@ -14,9 +14,9 @@
 
     const previewSource = './assets/Still Here With This Glass.mp4';
     const projects = [
-      { number: '01', title: 'MAIN SHOWREEL', role: 'Motion Graphics / Video Editing', description: '편집과 모션 그래픽으로 구성한 메인 쇼릴입니다.', category: 'MAIN SHOWREEL', segment: 0 },
-      { number: '02', title: 'PERSONAL BEST', role: 'Personal Direction / Visual Design', description: '개인 기획과 디자인 작업 중 가장 자신 있는 프로젝트입니다.', category: 'PERSONAL PROJECT', segment: 3 },
-      { number: '03', title: 'TEAM BEST', role: 'Team Project / Motion Graphics', description: '협업 프로젝트의 핵심 장면과 팀 작업의 결과를 담았습니다.', category: 'TEAM PROJECT', segment: 6 }
+      { number: '01', title: 'MAIN SHOWREEL', role: 'Motion Graphics / Video Editing', description: '편집과 모션 그래픽으로 구성한 메인 쇼릴입니다.', category: 'MAIN SHOWREEL', segment: 0, youtubeUrl: '' },
+      { number: '02', title: 'PERSONAL BEST', role: 'Personal Direction / Visual Design', description: '개인 기획과 디자인 작업 중 가장 자신 있는 프로젝트입니다.', category: 'PERSONAL PROJECT', segment: 3, youtubeUrl: '' },
+      { number: '03', title: 'TEAM BEST', role: 'Team Project / Motion Graphics', description: '협업 프로젝트의 핵심 장면과 팀 작업의 결과를 담았습니다.', category: 'TEAM PROJECT', segment: 6, youtubeUrl: '' }
     ];
     const numberOutput = document.getElementById('parisProjectNumber');
     const titleOutput = document.getElementById('pageFeaturedTitle');
@@ -34,6 +34,8 @@
     let bgmFadeToken = 0;
     let previewToken = 0;
     let playbackBlocked = false;
+    let adminDialog = null;
+    let adminFields = [];
 
     const getPreferredBgmVolume = () => {
       const sliderVolume = Number(volumeRange?.value);
@@ -85,6 +87,31 @@
       const start = Math.min(seconds, video.duration * .72);
       video.currentTime = Math.min(start, Math.max(0, video.duration - .25));
     };
+    const showProjectMedia = (project) => {
+      frame.querySelector('[data-paris-youtube]')?.remove();
+      const youtube = window.PortfolioYouTube?.parse(project.youtubeUrl);
+      frame.classList.toggle('has-youtube', Boolean(youtube));
+      if (youtube) {
+        video.pause();
+        video.muted = true;
+        paintPrompt(false);
+        const iframe = document.createElement('iframe');
+        iframe.className = 'paris-youtube-player';
+        iframe.dataset.parisYoutube = '';
+        iframe.src = youtube.embedUrl;
+        iframe.title = `${project.title} YouTube 플레이어`;
+        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+        iframe.allowFullscreen = true;
+        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+        frame.append(iframe);
+        return;
+      }
+      if (sourceElement.getAttribute('src') !== previewSource) {
+        sourceElement.setAttribute('src', previewSource);
+        video.load();
+      }
+      seekToSegment(project.segment);
+    };
     const beginVideoPlayback = (token) => {
       if (playbackBlocked) return;
       if (token !== previewToken || section.hidden || (!pointerInside && !previewStarting)) return;
@@ -104,7 +131,7 @@
       });
     };
     const startPreview = () => {
-      if (section.hidden || previewStarting || !video.paused || playbackBlocked) return;
+      if (section.hidden || projects[activeProject]?.youtubeUrl && window.PortfolioYouTube?.parse(projects[activeProject].youtubeUrl) || previewStarting || !video.paused || playbackBlocked) return;
       previewStarting = true;
       const token = ++previewToken;
       document.body.classList.add('paris-cinema-active');
@@ -164,11 +191,13 @@
     });
     frame.addEventListener('pointerenter', (event) => {
       if (event.pointerType === 'touch') return;
+      if (window.PortfolioYouTube?.parse(projects[activeProject]?.youtubeUrl)) return;
       pointerInside = true;
       startPreview();
     });
     frame.addEventListener('pointerleave', (event) => {
       if (event.pointerType === 'touch') return;
+      if (window.PortfolioYouTube?.parse(projects[activeProject]?.youtubeUrl)) return;
       stopPreview();
     });
     prompt.addEventListener('click', (event) => {
@@ -183,9 +212,9 @@
       if (bgmWasPlaying) bgmReturnVolume = Number(volumeRange.value) || 0;
     });
 
-    const selectProject = (index) => {
+    const selectProject = (index, force = false) => {
       const project = projects[index];
-      if (!project || index === activeProject) return;
+      if (!project || (index === activeProject && !force)) return;
       stopPreview();
       activeProject = index;
       window.clearTimeout(switchTimer);
@@ -201,12 +230,10 @@
           const selected = buttonIndex === index;
           button.classList.toggle('is-active', selected);
           button.setAttribute('aria-pressed', String(selected));
+          const trackName = button.querySelector('.paris-track__name');
+          if (trackName) trackName.textContent = projects[buttonIndex].title;
         });
-        if (sourceElement.getAttribute('src') !== previewSource) {
-          sourceElement.setAttribute('src', previewSource);
-          video.load();
-        }
-        seekToSegment(project.segment);
+        showProjectMedia(project);
         switchEndTimer = window.setTimeout(() => showcase.classList.remove('is-switching'), 100);
       }, 170);
     };
@@ -220,6 +247,104 @@
         selectProject(next);
       });
     });
+    const adminButton = document.createElement('button');
+    adminButton.type = 'button';
+    adminButton.className = 'paris-admin-config-button';
+    adminButton.textContent = '[ 대표작 유튜브 링크 설정 ]';
+    adminButton.hidden = true;
+    section.append(adminButton);
+    adminDialog = document.createElement('dialog');
+    adminDialog.className = 'paris-admin-dialog';
+    adminDialog.innerHTML = '<form class="paris-admin-form" data-paris-admin-form><header><p>PARIS SHOWCASE ADMIN</p><h2>대표작 설정</h2></header><div class="paris-admin-track-list" data-paris-admin-tracks></div><p class="paris-admin-error" data-paris-admin-error role="alert"></p><footer><button type="button" data-paris-admin-cancel>취소</button><button type="submit">저장</button></footer></form>';
+    document.body.append(adminDialog);
+    const adminForm = adminDialog.querySelector('[data-paris-admin-form]');
+    const adminError = adminDialog.querySelector('[data-paris-admin-error]');
+    const adminTrackList = adminDialog.querySelector('[data-paris-admin-tracks]');
+    adminFields = projects.map((project, index) => {
+      const group = document.createElement('fieldset');
+      const legend = document.createElement('legend'); legend.textContent = `${project.number} / 03`;
+      const makeField = (labelText, tagName, key) => {
+        const label = document.createElement('label'); label.textContent = labelText;
+        const input = document.createElement(tagName);
+        input.name = `${key}-${index}`;
+        if (tagName === 'input') { input.type = key === 'youtubeUrl' ? 'url' : 'text'; input.placeholder = key === 'youtubeUrl' ? 'https://youtu.be/…' : ''; }
+        if (key === 'youtubeUrl') input.inputMode = 'url';
+        label.append(input);
+        return input;
+      };
+      const titleInput = makeField('제목', 'input', 'title'); titleInput.required = true;
+      const descriptionInput = makeField('설명', 'textarea', 'description'); descriptionInput.rows = 2;
+      const youtubeInput = makeField('YouTube URL', 'input', 'youtubeUrl');
+      group.append(legend, titleInput.parentElement, descriptionInput.parentElement, youtubeInput.parentElement);
+      adminTrackList.append(group);
+      return { title: titleInput, description: descriptionInput, youtubeUrl: youtubeInput };
+    });
+    const fillAdminFields = () => adminFields.forEach((fields, index) => {
+      fields.title.value = projects[index].title;
+      fields.description.value = projects[index].description;
+      fields.youtubeUrl.value = projects[index].youtubeUrl || '';
+    });
+    const applyTrackConfig = (configs) => {
+      if (!Array.isArray(configs) || !configs.length) return;
+      let changed = false;
+      configs.forEach((config) => {
+        const index = Number(config.index);
+        const current = projects[index];
+        if (!current) return;
+        const next = {
+          ...current,
+          title: String(config.title ?? current.title),
+          description: String(config.description ?? current.description),
+          youtubeUrl: String(config.youtubeUrl ?? current.youtubeUrl ?? ''),
+          role: String(config.role ?? current.role)
+        };
+        if (next.title !== current.title || next.description !== current.description || next.youtubeUrl !== current.youtubeUrl || next.role !== current.role) changed = true;
+        projects[index] = next;
+      });
+      if (!changed) return;
+      fillAdminFields();
+      selectProject(activeProject, true);
+    };
+    const updateAdminButton = () => {
+      adminButton.hidden = !window.PortfolioArchiveAdmin?.isAdmin?.();
+    };
+    adminButton.addEventListener('click', () => {
+      fillAdminFields();
+      adminError.textContent = '';
+      adminDialog.showModal();
+    });
+    adminDialog.querySelector('[data-paris-admin-cancel]').addEventListener('click', () => adminDialog.close());
+    adminDialog.addEventListener('click', (event) => { if (event.target === adminDialog) adminDialog.close(); });
+    adminForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      adminError.textContent = '';
+      const save = adminForm.querySelector('[type="submit"]');
+      save.disabled = true;
+      try {
+        const updated = projects.map((project, index) => ({
+          ...project,
+          title: adminFields[index].title.value.trim(),
+          description: adminFields[index].description.value.trim(),
+          youtubeUrl: adminFields[index].youtubeUrl.value.trim()
+        }));
+        for (const project of updated) {
+          if (project.youtubeUrl && !window.PortfolioYouTube?.parse(project.youtubeUrl)) throw new Error('YouTube 링크 형식을 확인해 주세요.');
+        }
+        const api = window.PortfolioArchiveAdmin;
+        if (!api?.isAdmin?.()) throw new Error('Supabase 관리자 로그인이 필요합니다.');
+        await api.saveParisTracks(updated);
+        adminDialog.close();
+      } catch (error) {
+        adminError.textContent = error.message || '저장하지 못했습니다.';
+      } finally { save.disabled = false; }
+    });
+    window.addEventListener('portfolio:admin-state', updateAdminButton);
+    window.addEventListener('portfolio:archive-ready', () => {
+      updateAdminButton();
+      window.PortfolioArchiveAdmin?.loadParisTracks?.().then(applyTrackConfig).catch((error) => console.warn('[Paris] Could not load saved track settings.', error));
+    });
+    window.addEventListener('portfolio:paris-tracks-loaded', (event) => applyTrackConfig(event.detail));
+    if (window.PortfolioArchiveAdmin) updateAdminButton();
     video.addEventListener('timeupdate', () => {
       const segment = projects[activeProject]?.segment ?? 0;
       if (segment > 0 && video.currentTime < segment * .72 - .35) seekToSegment(segment);
