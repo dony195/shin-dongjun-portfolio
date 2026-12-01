@@ -7,7 +7,7 @@
   const STORAGE_KEY = 'sdj-portfolio-work-archive-v1';
   const DB_NAME = 'sdj-portfolio-work-media-v1';
   const DB_STORE = 'uploads';
-  const SUPABASE_URL = 'https://iezwajdwatziykrxgmcc.supabase.co';
+  const SUPABASE_URL = 'https://iezmajdwatziykrxgmcc.supabase.co';
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_2VpUu0blrzcSKY5b0Fn7bw_7HIeVb94';
   const STORAGE_BUCKET = 'portfolio-assets';
   const supabaseClient = window.supabase?.createClient
