@@ -31,7 +31,12 @@
   let lastVolume = Number(readStorage('sdj-mp4-volume', '.42'));
   if (!Number.isFinite(lastVolume)) lastVolume = .42;
   lastVolume = Math.max(0, Math.min(1, lastVolume));
+  let lastAudibleVolume = Number(readStorage('sdj-mp4-audible-volume', String(lastVolume > 0 ? lastVolume : .42)));
+  if (!Number.isFinite(lastAudibleVolume) || lastAudibleVolume <= 0) lastAudibleVolume = .42;
+  lastAudibleVolume = Math.max(.01, Math.min(1, lastAudibleVolume));
+  let userMuted = readStorage('sdj-bgm-user-muted', 'off') === 'on' || lastVolume === 0;
   let wantsPlay = readStorage(playPreferenceKey, 'on') === 'on';
+  if (userMuted) wantsPlay = false;
   let mediaHolds = 0;
   let shouldResumeAfterMedia = false;
   let userChangedDuringMedia = false;
@@ -45,7 +50,7 @@
 
   const paint = () => {
     const playing = !audio.paused && !audio.ended && !audio.muted && audio.volume > 0;
-    const muted = audio.muted || audio.volume === 0;
+    const muted = userMuted;
     if (soundButton) {
       soundButton.textContent = playing
         ? 'SOUND ON'
@@ -55,16 +60,14 @@
             ? (wantsPlay ? 'SOUND READY' : 'SOUND OFF')
             : audioUnavailable
               ? 'AUDIO UNAVAILABLE'
-              : autoplayBlocked && wantsPlay
-                ? 'TAP TO PLAY'
-                : (wantsPlay ? 'SOUND READY' : 'SOUND OFF');
+              : (wantsPlay ? 'SOUND READY' : 'SOUND OFF');
       soundButton.classList.toggle('is-playing', playing);
       soundButton.setAttribute('aria-pressed', String(playing));
     }
     playlistButton?.classList.toggle('is-playing', playing);
     if (volumeButton) {
       volumeButton.classList.toggle('is-muted', muted);
-      volumeButton.setAttribute('aria-label', volumeRange?.hidden ? '볼륨 조절 열기' : '볼륨 조절 닫기');
+      volumeButton.setAttribute('aria-label', muted ? '배경음악 음소거 해제' : '배경음악 음소거');
     }
     trackButtons.forEach((button, index) => {
       const current = index === trackIndex;
@@ -91,6 +94,11 @@
   };
 
   const play = async () => {
+    if (userMuted || !wantsPlay) {
+      audio.muted = userMuted;
+      paint();
+      return false;
+    }
     playRequested = true;
     try {
       await audio.play();
@@ -105,7 +113,7 @@
       console.warn('[BGM] Playback request was rejected:', error?.name || 'UnknownError', error?.message || '');
       autoplayBlocked = error?.name === 'NotAllowedError';
       audioUnavailable = !autoplayBlocked && error?.name !== 'AbortError';
-      if (autoplayBlocked && cosmosPlaybackRequested && wantsPlay) attachAutoplayUnlock();
+      if (autoplayBlocked && wantsPlay && !userMuted) attachAutoplayUnlock();
       paint();
       return false;
     }
@@ -113,25 +121,57 @@
 
   const attachAutoplayUnlock = () => {
     const unlockAutoplay = (event) => {
-      if (!cosmosPlaybackRequested || !wantsPlay) return;
+      if (!wantsPlay || userMuted) return;
       const target = event.target instanceof Element ? event.target : null;
-      if (target?.closest('#soundToggle')) return;
+      if (target?.closest('.audio-dock') || (event.type === 'keydown' && event.repeat)) return;
       detachAutoplayUnlock();
-      if (audio.paused || audio.ended) play();
+      cosmosPlaybackRequested = true;
+      audio.muted = false;
+      if (mutedPrimeStarted && !audio.paused && !audio.ended) {
+        try { audio.currentTime = 0; } catch { /* Wait for metadata if necessary. */ }
+      }
+      if (audio.paused || audio.ended || audio.muted) play();
     };
-    document.addEventListener('pointerdown', unlockAutoplay, true);
+    document.addEventListener('click', unlockAutoplay, true);
     document.addEventListener('keydown', unlockAutoplay, true);
     detachAutoplayUnlock = () => {
-      document.removeEventListener('pointerdown', unlockAutoplay, true);
+      document.removeEventListener('click', unlockAutoplay, true);
       document.removeEventListener('keydown', unlockAutoplay, true);
     };
+  };
+  const setUserMuted = (muted) => {
+    userMuted = Boolean(muted);
+    if (mediaHolds > 0) userChangedDuringMedia = true;
+    writeStorage('sdj-bgm-user-muted', userMuted ? 'on' : 'off');
+    if (userMuted) {
+      wantsPlay = false;
+      playRequested = false;
+      writeStorage(playPreferenceKey, 'off');
+      detachAutoplayUnlock();
+      audio.muted = true;
+      audio.pause();
+    } else {
+      wantsPlay = true;
+      writeStorage(playPreferenceKey, 'on');
+      if (audio.volume === 0) {
+        audio.volume = lastAudibleVolume;
+        lastVolume = lastAudibleVolume;
+        writeStorage('sdj-mp4-volume', String(lastVolume));
+      }
+      audio.muted = false;
+      if (audio.paused || audio.ended || cosmosPlaybackRequested) {
+        cosmosPlaybackRequested = true;
+        play();
+      }
+    }
+    paint();
   };
 
   const startWithCosmos = async () => {
     cosmosPlaybackRequested = true;
-    if (!wantsPlay) {
+    if (!wantsPlay || userMuted) {
       audio.pause();
-      audio.muted = false;
+      audio.muted = userMuted;
       paint();
       return false;
     }
@@ -181,10 +221,10 @@
       paint();
     }).catch((error) => {
       console.warn('[BGM] Silent autoplay preparation failed:', error?.name || 'UnknownError', error?.message || '');
-      if (cosmosPlaybackRequested) {
-        audio.muted = false;
-        playRequested = false;
-      }
+      audio.muted = false;
+      playRequested = false;
+      autoplayBlocked = error?.name === 'NotAllowedError';
+      if (autoplayBlocked && wantsPlay && !userMuted) attachAutoplayUnlock();
       paint();
     });
   }
@@ -198,9 +238,18 @@
       paint();
       return;
     }
-    if (audio.paused || audio.ended) {
+    if (userMuted || audio.paused || audio.ended || audio.muted || !wantsPlay) {
+      userMuted = false;
+      writeStorage('sdj-bgm-user-muted', 'off');
       wantsPlay = true;
       writeStorage(playPreferenceKey, 'on');
+      if (audio.volume === 0) {
+        audio.volume = lastAudibleVolume;
+        lastVolume = lastAudibleVolume;
+        writeStorage('sdj-mp4-volume', String(lastVolume));
+      }
+      audio.muted = false;
+      cosmosPlaybackRequested = true;
       await play();
     } else {
       wantsPlay = false;
@@ -216,15 +265,23 @@
     const opening = volumeRange.hidden;
     volumeRange.hidden = !opening;
     volumeButton.setAttribute('aria-expanded', String(opening));
-    volumeButton.setAttribute('aria-label', opening ? '볼륨 조절 닫기' : '볼륨 조절 열기');
+    const temporaryPause = audio.dataset.portfolioPaused === 'true';
+    const shouldUnmute = userMuted || !wantsPlay || audio.muted || (audio.paused && !temporaryPause);
+    setUserMuted(!shouldUnmute);
     if (opening) volumeRange.focus();
   });
 
   volumeRange?.addEventListener('input', () => {
     audio.volume = Number(volumeRange.value);
-    if (cosmosPlaybackRequested) audio.muted = false;
     lastVolume = audio.volume;
     writeStorage('sdj-mp4-volume', String(lastVolume));
+    if (lastVolume > 0) {
+      lastAudibleVolume = lastVolume;
+      writeStorage('sdj-mp4-audible-volume', String(lastAudibleVolume));
+    }
+    if (lastVolume === 0) setUserMuted(true);
+    else if (userMuted) setUserMuted(false);
+    else if (cosmosPlaybackRequested) audio.muted = false;
     paint();
   });
 

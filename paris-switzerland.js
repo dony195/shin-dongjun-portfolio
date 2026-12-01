@@ -221,9 +221,10 @@
     cinemaDialog = document.createElement('dialog');
     cinemaDialog.className = 'paris-cinema-modal';
     cinemaDialog.setAttribute('aria-label', '대표작 풀버전 영상');
-    cinemaDialog.innerHTML = '<button class="paris-cinema-modal__scrim" type="button" data-paris-theater-dismiss aria-label="극장 영상 닫기"></button><button class="paris-cinema-modal__close" type="button" data-paris-theater-dismiss aria-label="닫기">×</button><div class="paris-cinema-modal__player" data-paris-theater-player></div>';
+    cinemaDialog.innerHTML = '<button class="paris-cinema-modal__scrim" type="button" data-paris-theater-dismiss aria-label="극장 영상 닫기"></button><button class="paris-cinema-modal__close" type="button" data-paris-theater-dismiss aria-label="닫기">×</button><div class="paris-cinema-modal__player" data-paris-theater-player></div><a class="paris-cinema-modal__fallback" data-paris-theater-fallback target="_blank" rel="noopener noreferrer">유튜브에서 직접 재생이 안 될 경우 새 창으로 보기 ↗</a>';
     document.body.append(cinemaDialog);
     cinemaPlayer = cinemaDialog.querySelector('[data-paris-theater-player]');
+    const cinemaFallback = cinemaDialog.querySelector('[data-paris-theater-fallback]');
     const closeCinema = () => cinemaDialog.close();
     const openCinema = () => {
       const project = projects[activeProject];
@@ -250,10 +251,11 @@
         iframe.src = playerUrl.toString();
         iframe.title = `${project.title} 풀버전 영상`;
         iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-        iframe.allowFullscreen = true;
-        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+        iframe.setAttribute('allowfullscreen', '');
+        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
         cinemaPlayer.classList.toggle('is-vertical', youtube.isShort);
         cinemaPlayer.replaceChildren(iframe);
+        cinemaFallback.href = project.youtubeUrl;
         document.body.classList.add('paris-theater-open');
         cinemaDialog.showModal();
         cinemaDialog.querySelector('.paris-cinema-modal__close').focus();
@@ -271,6 +273,7 @@
       cinemaOpen = false;
       cinemaPlayer.replaceChildren();
       cinemaPlayer.classList.remove('is-vertical');
+      cinemaFallback.removeAttribute('href');
       document.body.classList.remove('paris-theater-open');
       if (bgm) delete bgm.dataset.portfolioPaused;
       if (cinemaShouldResumeBgm && bgmIsWanted()) resumeBgm(cinemaReturnVolume, 560);

@@ -786,10 +786,17 @@
           iframe.src = item.youtube.embedUrl;
           iframe.title = `${project.title} ${item.label}`;
           iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-          iframe.allowFullscreen = true;
-          iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+          iframe.setAttribute('allowfullscreen', '');
+          iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
           playerFrame.append(iframe);
           pane.append(playerFrame);
+          const fallbackLink = document.createElement('a');
+          fallbackLink.className = 'archive-detail-youtube-fallback';
+          fallbackLink.href = item.url;
+          fallbackLink.target = '_blank';
+          fallbackLink.rel = 'noopener noreferrer';
+          fallbackLink.textContent = '유튜브에서 직접 재생이 안 될 경우 새 창으로 보기 ↗';
+          pane.append(fallbackLink);
           return;
         }
         const card = document.createElement('div'); card.className = 'archive-detail-external-card';

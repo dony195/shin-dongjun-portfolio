@@ -2144,20 +2144,6 @@ body *, body *::before, body *::after { word-break: keep-all; overflow-wrap: bre
 .film-grain-overlay::before { position: absolute; inset: -50%; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E"); background-size: 180px 180px; opacity: .035; content: ""; animation: film-grain .24s steps(2) infinite; }
 .film-grain-overlay::after { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 54%, rgba(0,0,0,.18) 100%); content: ""; }
 
-.cinematic-cursor { position: fixed; z-index: 9995; inset: 0; width: 0; height: 0; opacity: 0; pointer-events: none; }
-.cinematic-cursor.is-visible { opacity: 1; }
-.cinematic-cursor__dot, .cinematic-cursor__ring-track { position: fixed; top: 0; left: 0; pointer-events: none; }
-.cinematic-cursor__dot { z-index: 2; width: 5px; height: 5px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px rgba(255,255,255,.85); }
-.cinematic-cursor__ring-track { z-index: 1; width: 0; height: 0; will-change: transform; }
-.cinematic-cursor__ring { position: absolute; top: 0; left: 0; display: grid; width: 24px; height: 24px; place-items: center; border: 1px solid rgba(255,255,255,.35); border-radius: 50%; background: rgba(227,237,248,.025); box-shadow: inset 0 1px rgba(255,255,255,.1); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); transform: translate(-50%, -50%); transition: width .24s cubic-bezier(.2,.72,.18,1), height .24s cubic-bezier(.2,.72,.18,1), border-color .24s ease, background .24s ease, box-shadow .24s ease; }
-.cinematic-cursor.is-interactive .cinematic-cursor__ring { width: 34px; height: 34px; border-color: rgba(255,255,255,.58); }
-.cinematic-cursor.is-context .cinematic-cursor__ring { width: 64px; height: 64px; border-color: rgba(255,255,255,.82); background: rgba(227,237,248,.13); box-shadow: 0 0 28px rgba(220,235,255,.12), inset 0 1px rgba(255,255,255,.22); }
-.cinematic-cursor.is-play .cinematic-cursor__ring { width: 76px; height: 76px; background: rgba(5,8,14,.46); }
-.cinematic-cursor__label { color: #fff; font: 500 8px/1 var(--mono); letter-spacing: .08em; opacity: 0; transform: scale(.86); white-space: nowrap; transition: opacity .2s ease, transform .25s ease; }
-.cinematic-cursor.is-context .cinematic-cursor__label { opacity: 1; transform: translateY(11px) scale(1); }
-@media (pointer: coarse), (hover: none), (max-width: 768px) { .cinematic-cursor { display: none; } }
-@media (pointer: fine) and (hover: hover) and (min-width: 769px) { html.has-cinematic-cursor, html.has-cinematic-cursor * { cursor: none !important; } }
-
 .email-copy-toast { position: fixed; z-index: 9996; right: 50%; bottom: max(28px, env(safe-area-inset-bottom)); padding: 12px 18px; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; background: rgba(9,15,26,.78); color: rgba(255,255,255,.94); font: 400 11px/1.4 "Pretendard", "Manrope", sans-serif; letter-spacing: -.01em; opacity: 0; transform: translate(50%, 10px); pointer-events: none; backdrop-filter: blur(14px); transition: opacity .22s ease, transform .22s ease; }
 .email-copy-toast.is-visible { opacity: 1; transform: translate(50%, 0); }
 
@@ -2389,6 +2375,8 @@ body.clean-view-preview .audio-dock { opacity: .08 !important; transition: opaci
 .archive-detail-youtube-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid rgba(255,255,255,.24); background: rgba(2,5,10,.75); }
 .archive-detail-youtube-frame.is-vertical { width: min(100%, 320px); aspect-ratio: 9 / 16; margin-inline: auto; }
 .archive-detail-youtube { display: block; width: 100%; height: 100%; border: 0; }
+.archive-detail-youtube-fallback { display: inline-block; margin-top: 9px; color: rgba(255,255,255,.55); font: 400 9px/1.4 "Pretendard", sans-serif; text-decoration: underline; text-decoration-color: rgba(255,255,255,.28); text-underline-offset: 3px; transition: color .2s ease; }
+.archive-detail-youtube-fallback:hover, .archive-detail-youtube-fallback:focus-visible { color: var(--accent); }
 @media (max-width: 760px) {
   .paris-admin-config-button { top: 52px; right: 16px; font-size: 7px; }
   .paris-admin-track-list fieldset { grid-template-columns: 1fr; }
@@ -2415,7 +2403,6 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 .background-view-button[aria-pressed="true"],
 .terrace-view .background-view-button { color: var(--accent); text-shadow: 0 0 16px var(--accent-glow); }
 .timecode-hud__dot { background: var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
-.cinematic-cursor__dot { background: var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
 .playlist-toggle.is-playing { color: var(--accent); text-shadow: 0 0 12px var(--accent-glow); }
 .sound-toggle.is-playing { color: var(--accent); border-color: var(--accent) !important; }
 
@@ -2481,7 +2468,6 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 /* Paris: five-second hover preview and full-screen YouTube cinema. */
 .paris-video-frame { cursor: pointer; }
 .paris-video-frame:focus-visible { outline: 1px solid var(--accent); outline-offset: 5px; }
-.cinematic-cursor.is-play .cinematic-cursor__label { color: var(--accent); text-shadow: 0 0 12px var(--accent-glow); }
 .paris-admin-config-button { border-color: rgba(255,77,0,.45); color: #fff; }
 .paris-admin-config-button:hover,
 .paris-admin-config-button:focus-visible { border-color: var(--accent); background: rgba(255,77,0,.14); box-shadow: 0 0 20px rgba(255,77,0,.16); }
@@ -2498,7 +2484,11 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 .paris-cinema-modal {
   position: fixed;
   inset: 0;
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
   width: 100vw;
   height: 100vh;
   max-width: none;
@@ -2545,6 +2535,8 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 }
 .paris-cinema-modal__close:hover,
 .paris-cinema-modal__close:focus-visible { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 18px var(--accent-glow); }
+.paris-cinema-modal__fallback { position: relative; z-index: 1; color: rgba(255,255,255,.58); font: 400 10px/1.4 "Pretendard", sans-serif; text-decoration: underline; text-decoration-color: rgba(255,255,255,.28); text-underline-offset: 4px; transition: color .2s ease; }
+.paris-cinema-modal__fallback:hover, .paris-cinema-modal__fallback:focus-visible { color: var(--accent); }
 .paris-preview-toast {
   position: fixed;
   z-index: 100001;
@@ -2572,4 +2564,24 @@ button:focus-visible, input:focus-visible, a:focus-visible {
   .paris-cinema-modal__player { width: calc(100vw - 28px); }
   .paris-cinema-modal__player.is-vertical { width: min(74vw, 380px); max-height: 82vh; }
   .paris-cinema-modal__close { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 40px; height: 40px; }
+}
+
+/* Native, zero-lag cursor artwork and strict hit-testing for inactive scenes. */
+.scene-page:not(.is-active) { visibility: hidden; pointer-events: none; }
+.scene-page.is-active { visibility: visible; }
+
+html, body {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='10.5' fill='none' stroke='%23ffffff' stroke-opacity='.68' stroke-width='1'/%3E%3Ccircle cx='14' cy='14' r='2.4' fill='%23FF4D00'/%3E%3C/svg%3E") 14 14, auto;
+}
+body *, body *::before, body *::after {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='10.5' fill='none' stroke='%23ffffff' stroke-opacity='.68' stroke-width='1'/%3E%3Ccircle cx='14' cy='14' r='2.4' fill='%23FF4D00'/%3E%3C/svg%3E") 14 14, auto !important;
+}
+body input:not([type="range"]), body textarea, body [contenteditable="true"] { cursor: text !important; }
+body input[type="range"] { cursor: pointer !important; }
+body a:hover, body button:hover, body [role="button"]:hover,
+body a:focus-visible, body button:focus-visible, body [role="button"]:focus-visible {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='10.5' fill='none' stroke='%23FF4D00' stroke-opacity='.9' stroke-width='1.25'/%3E%3Ccircle cx='14' cy='14' r='2.8' fill='%23FF4D00'/%3E%3C/svg%3E") 14 14, pointer !important;
+}
+@media (pointer: coarse), (hover: none) {
+  html, body, body *, body *::before, body *::after { cursor: auto !important; }
 }
