@@ -48,19 +48,17 @@
   const cursor = document.createElement('span');
   cursor.className = 'cinematic-cursor';
   cursor.setAttribute('aria-hidden', 'true');
+  const dot = document.createElement('span');
+  dot.className = 'cinematic-cursor__dot';
+  const ringTrack = document.createElement('span');
+  ringTrack.className = 'cinematic-cursor__ring-track';
   const ring = document.createElement('span');
   ring.className = 'cinematic-cursor__ring';
   const label = document.createElement('span');
   label.className = 'cinematic-cursor__label';
   ring.append(label);
-  const crosshair = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  crosshair.classList.add('cinematic-cursor__crosshair');
-  crosshair.setAttribute('viewBox', '0 0 14 14');
-  crosshair.setAttribute('aria-hidden', 'true');
-  const crosshairLines = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  crosshairLines.setAttribute('d', 'M7 .5v4M7 9.5v4M.5 7h4M9.5 7h4');
-  crosshair.append(crosshairLines);
-  cursor.append(ring, crosshair);
+  ringTrack.append(ring);
+  cursor.append(ringTrack, dot);
   document.body.append(cursor);
   document.documentElement.classList.add('has-cinematic-cursor');
 
@@ -72,27 +70,34 @@
   let visible = false;
   const render = () => {
     frame = 0;
-    ringX += (targetX - ringX) * .14;
-    ringY += (targetY - ringY) * .14;
-    const cursorTransform = `translate3d(${ringX}px, ${ringY}px, 0) translate(-50%, -50%)`;
-    ring.style.transform = cursorTransform;
-    crosshair.style.transform = cursorTransform;
+    ringX += (targetX - ringX) * .32;
+    ringY += (targetY - ringY) * .32;
+    ringTrack.style.transform = `translate3d(${ringX}px, ${ringY}px, 0)`;
     if (Math.abs(targetX - ringX) + Math.abs(targetY - ringY) > .2) frame = requestAnimationFrame(render);
   };
   const move = (event) => {
     targetX = event.clientX;
     targetY = event.clientY;
-    if (!visible) { visible = true; cursor.classList.add('is-visible'); }
+    dot.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) translate(-50%, -50%)`;
+    if (!visible) {
+      visible = true;
+      cursor.classList.add('is-visible');
+      ringX = targetX;
+      ringY = targetY;
+      ringTrack.style.transform = `translate3d(${ringX}px, ${ringY}px, 0)`;
+    }
     const target = event.target instanceof Element ? event.target : null;
     const parisFrame = target?.closest('.scene-page--featured.is-active .paris-video-frame');
     const swissProject = target?.closest('.scene-page--archive.is-active .swiss-project');
     const swissActive = swissProject?.classList.contains('is-active');
     const context = parisFrame ? 'PLAY ▶' : swissProject ? (swissActive ? 'VIEW ↗' : 'SLIDE ↔') : '';
+    const interactive = target?.closest('a, button, input, textarea, select, [role="button"]');
     label.textContent = context;
     cursor.classList.toggle('is-context', Boolean(context));
     cursor.classList.toggle('is-play', Boolean(parisFrame));
     cursor.classList.toggle('is-view', Boolean(swissProject && swissActive));
     cursor.classList.toggle('is-slide', Boolean(swissProject && !swissActive));
+    cursor.classList.toggle('is-interactive', Boolean(interactive && !context));
     if (!frame) frame = requestAnimationFrame(render);
   };
   const hide = () => { visible = false; cursor.classList.remove('is-visible', 'is-context', 'is-play', 'is-view', 'is-slide'); };

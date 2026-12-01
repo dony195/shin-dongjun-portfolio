@@ -150,10 +150,11 @@
   lightbox.className = 'archive-image-lightbox';
   lightbox.hidden = true;
   lightbox.setAttribute('aria-label', '작품 원본 이미지');
-  lightbox.innerHTML = '<button class="archive-image-lightbox__scrim" type="button" data-lightbox-dismiss aria-label="원본 이미지 닫기"></button><button class="archive-image-lightbox__close" type="button" data-lightbox-close aria-label="닫기">×</button><img class="archive-image-lightbox__image" alt="">';
+  lightbox.innerHTML = '<button class="archive-image-lightbox__scrim" type="button" data-lightbox-dismiss aria-label="원본 이미지 닫기"></button><button class="archive-image-lightbox__close" type="button" data-lightbox-close aria-label="닫기">×</button><img class="archive-image-lightbox__image" alt=""><button class="archive-image-lightbox__top" type="button" data-lightbox-top hidden>↑ TOP</button>';
   document.body.append(lightbox);
   const lightboxImage = lightbox.querySelector('.archive-image-lightbox__image');
   const lightboxCloseButton = lightbox.querySelector('[data-lightbox-close]');
+  const lightboxTopButton = lightbox.querySelector('[data-lightbox-top]');
 
   const closeLightbox = (restoreFocus = true) => {
     if (lightbox.hidden) return;
@@ -166,10 +167,13 @@
       lightboxReturnFocus = null;
     }, 180);
   };
-  const openLightbox = (source, alt, focusTarget) => {
+  const openLightbox = (source, alt, focusTarget, longImage = false) => {
     if (!source) return;
     if (lightboxCloseTimer) window.clearTimeout(lightboxCloseTimer);
     lightboxReturnFocus = focusTarget || document.activeElement;
+    lightbox.classList.toggle('is-long-image', longImage);
+    lightboxTopButton.hidden = !longImage;
+    lightbox.scrollTop = 0;
     lightboxImage.src = source;
     lightboxImage.alt = alt || '작품 원본 이미지';
     lightbox.hidden = false;
@@ -181,6 +185,8 @@
   lightbox.addEventListener('click', (event) => {
     if (event.target === lightbox || event.target.matches('[data-lightbox-dismiss], [data-lightbox-close]')) closeLightbox();
   });
+  lightbox.addEventListener('wheel', (event) => event.stopPropagation(), { passive: true });
+  lightboxTopButton.addEventListener('click', () => lightbox.scrollTo({ top: 0, behavior: 'smooth' }));
 
   const pad = (value) => String(value).padStart(2, '0');
   const categoryName = (category) => ({ '2d-design': '2D DESIGN', video: 'VIDEO', projects: 'PROJECTS' }[category] || 'PROJECTS');
@@ -364,6 +370,11 @@
       image.alt = project.alt || project.title;
       image.loading = 'lazy';
       image.decoding = 'async';
+      image.addEventListener('load', () => {
+        const isLongImage = image.naturalWidth > 0 && image.naturalHeight / image.naturalWidth >= 1.8;
+        image.classList.toggle('is-long-image', isLongImage);
+        card.classList.toggle('is-long-image', isLongImage);
+      });
       visual.append(image);
       sourceFor(project).then((source) => { if (source && image.isConnected) image.src = source; });
     }
@@ -612,20 +623,31 @@
       image.tabIndex = 0;
       image.setAttribute('role', 'button');
       image.setAttribute('aria-label', `${project.title} 원본 크게 보기`);
+      image.dataset.longImage = 'false';
       const source = await sourceFor(project);
       if (source && !modal.hidden && modal.dataset.projectId === project.id && modalContent.contains(media)) {
-        image.src = source;
         image.classList.add('is-zoomable');
         const showOriginalHint = document.createElement('p');
         showOriginalHint.className = 'archive-detail-image-hint';
         showOriginalHint.textContent = '썸네일 클릭 시 원본 크기의 작품을 감상하실 수 있습니다.';
         mediaColumn.append(showOriginalHint);
-        const showOriginal = () => openLightbox(source, image.alt, image);
+        const updateImageMode = () => {
+          const isLongImage = image.naturalWidth > 0 && image.naturalHeight / image.naturalWidth >= 1.8;
+          image.dataset.longImage = String(isLongImage);
+          mediaColumn.classList.toggle('is-long-image', isLongImage);
+          showOriginalHint.textContent = isLongImage
+            ? '스크롤하여 상세페이지를 확인하고, 클릭 시 큰 화면으로 감상할 수 있습니다.'
+            : '썸네일 클릭 시 원본 크기의 작품을 감상하실 수 있습니다.';
+        };
+        image.addEventListener('load', updateImageMode);
+        const showOriginal = () => openLightbox(source, image.alt, image, image.dataset.longImage === 'true');
         image.addEventListener('click', showOriginal);
         image.addEventListener('keydown', (event) => {
           if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); showOriginal(); }
         });
         media.append(image);
+        image.src = source;
+        if (image.complete && image.naturalWidth) updateImageMode();
       }
       else media.textContent = '미리보기 파일을 찾을 수 없습니다.';
     }
