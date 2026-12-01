@@ -14,9 +14,9 @@
 
     const previewSource = './assets/Still Here With This Glass.mp4';
     const projects = [
-      { number: '01', title: 'FORM / FEEL', role: 'Motion Graphics / Video Editing', description: '형태와 리듬을 이미지와 움직임으로 연결한 대표 작업입니다.', category: 'POSTER · MOTION', segment: 0 },
-      { number: '02', title: 'MOTION REEL', role: 'Motion Graphics / Art Direction', description: '그래픽, 타이포그래피, 리듬을 연결해 장면의 흐름을 구성합니다.', category: 'MOTION GRAPHICS', segment: 3 },
-      { number: '03', title: 'VISUAL FILM', role: 'Video Editing / Visual Design', description: '색과 편집 리듬을 중심으로 감각적인 시퀀스를 설계합니다.', category: 'VIDEO · EDIT', segment: 6 }
+      { number: '01', title: 'MAIN SHOWREEL', role: 'Motion Graphics / Video Editing', description: '편집과 모션 그래픽으로 구성한 메인 쇼릴입니다.', category: 'MAIN SHOWREEL', segment: 0 },
+      { number: '02', title: 'PERSONAL BEST', role: 'Personal Direction / Visual Design', description: '개인 기획과 디자인 작업 중 가장 자신 있는 프로젝트입니다.', category: 'PERSONAL PROJECT', segment: 3 },
+      { number: '03', title: 'TEAM BEST', role: 'Team Project / Motion Graphics', description: '협업 프로젝트의 핵심 장면과 팀 작업의 결과를 담았습니다.', category: 'TEAM PROJECT', segment: 6 }
     ];
     const numberOutput = document.getElementById('parisProjectNumber');
     const titleOutput = document.getElementById('pageFeaturedTitle');

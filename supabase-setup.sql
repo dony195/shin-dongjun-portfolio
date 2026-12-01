@@ -8,16 +8,21 @@ create table if not exists public.portfolio_admins (
 
 create table if not exists public.projects (
   id text primary key,
-  type text not null default 'image' check (type in ('image', 'video')),
+  type text not null default 'image' check (type in ('image', 'video', 'pdf')),
   title text not null,
-  category text not null default 'projects' check (category in ('2d-design', 'video', 'projects')),
+  category text not null default 'projects' check (category in ('2d-design', 'video', 'ai-film', 'projects')),
   label text not null default '',
   description text not null default '',
   role text not null default '',
   period_start date,
   period_end date,
   tools text[] not null default '{}',
+  contribution integer not null default 100 check (contribution between 0 and 100 and contribution % 5 = 0),
   link text not null default '',
+  pdf_url text not null default '',
+  shortform_url text not null default '',
+  longform_url text not null default '',
+  site_url text not null default '',
   source text not null default '',
   storage_path text not null default '',
   alt text not null default '',
@@ -28,6 +33,18 @@ create table if not exists public.projects (
 );
 
 alter table public.projects add column if not exists role text not null default '';
+alter table public.projects add column if not exists contribution integer not null default 100;
+alter table public.projects add column if not exists pdf_url text not null default '';
+alter table public.projects add column if not exists shortform_url text not null default '';
+alter table public.projects add column if not exists longform_url text not null default '';
+alter table public.projects add column if not exists site_url text not null default '';
+
+alter table public.projects drop constraint if exists projects_type_check;
+alter table public.projects add constraint projects_type_check check (type in ('image', 'video', 'pdf'));
+alter table public.projects drop constraint if exists projects_category_check;
+alter table public.projects add constraint projects_category_check check (category in ('2d-design', 'video', 'ai-film', 'projects'));
+alter table public.projects drop constraint if exists projects_contribution_check;
+alter table public.projects add constraint projects_contribution_check check (contribution between 0 and 100 and contribution % 5 = 0);
 
 alter table public.projects enable row level security;
 alter table public.portfolio_admins enable row level security;
@@ -82,7 +99,7 @@ values (
   'portfolio-assets',
   'portfolio-assets',
   true,
-  array['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml', 'video/mp4', 'video/webm', 'video/quicktime']
+  array['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml', 'video/mp4', 'video/webm', 'video/quicktime', 'application/pdf']
 )
 on conflict (id) do update
 set public = excluded.public,

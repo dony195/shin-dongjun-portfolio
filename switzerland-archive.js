@@ -27,19 +27,32 @@
     { id: 'city-walk', type: 'video', title: 'CITY WALK', category: 'projects', label: 'EDITING · 2D GRAPHIC', segment: 18, source: defaultSource, description: '도시의 장면을 그래픽과 편집으로 재구성했습니다.', periodStart: '', periodEnd: '', tools: ['Premiere Pro', 'Photoshop'], link: '' },
     { id: 'afterimage', type: 'video', title: 'AFTERIMAGE', category: 'video', label: 'VIDEO · EXPERIMENT', segment: 21, source: defaultSource, description: '잔상과 화면의 움직임을 실험한 영상 작업입니다.', periodStart: '', periodEnd: '', tools: ['After Effects'], link: '' }
   ];
+  const canonicalCategory = (value) => {
+    const normalized = String(value || '').trim().toLocaleLowerCase().replace(/\s+/g, ' ');
+    if (['2d-design', '2d design', '2d / detail', '2d/detail', '2d-detail'].includes(normalized)) return '2d-design';
+    if (['ai-film', 'ai film', 'aifilm'].includes(normalized)) return 'ai-film';
+    return ['video', 'projects'].includes(normalized) ? normalized : 'projects';
+  };
   const normalizeProject = (project, index) => ({
     id: String(project?.id || `project-${index}-${Date.now()}`),
-    type: project?.type === 'image' ? 'image' : 'video',
+    type: ['image', 'video', 'pdf'].includes(String(project?.type || '').toLocaleLowerCase())
+      ? String(project.type).toLocaleLowerCase()
+      : String(project?.mediaMime || project?.media_mime || '').toLocaleLowerCase() === 'application/pdf' ? 'pdf' : 'video',
     title: String(project?.title || `UNTITLED ${String(index + 1).padStart(2, '0')}`),
-    category: ['2d-design', 'video', 'projects'].includes(project?.category) ? project.category : 'projects',
+    category: canonicalCategory(project?.category),
     label: String(project?.label || (project?.type === 'image' ? '2D DESIGN' : 'VIDEO')),
     description: String(project?.description || ''),
     role: String(project?.role || ''),
     periodStart: String(project?.periodStart || ''),
     periodEnd: String(project?.periodEnd || ''),
     tools: Array.isArray(project?.tools) ? project.tools.map(String).slice(0, 20) : [],
+    contribution: project?.contribution == null || project.contribution === '' ? 100 : Math.max(0, Math.min(100, Math.round(Number(project.contribution) / 5) * 5 || 0)),
     link: String(project?.link || ''),
     source: String(project?.source || ''),
+    pdfUrl: String(project?.pdfUrl || project?.pdf_url || (project?.type === 'pdf' ? project?.source : '') || ''),
+    shortformUrl: String(project?.shortformUrl || project?.shortform_url || ''),
+    longformUrl: String(project?.longformUrl || project?.longform_url || ''),
+    siteUrl: String(project?.siteUrl || project?.site_url || ''),
     storagePath: String(project?.storagePath || project?.storage_path || ''),
     mediaKey: String(project?.mediaKey || ''),
     mediaName: String(project?.mediaName || ''),
@@ -189,7 +202,7 @@
   lightboxTopButton.addEventListener('click', () => lightbox.scrollTo({ top: 0, behavior: 'smooth' }));
 
   const pad = (value) => String(value).padStart(2, '0');
-  const categoryName = (category) => ({ '2d-design': '2D DESIGN', video: 'VIDEO', projects: 'PROJECTS' }[category] || 'PROJECTS');
+  const categoryName = (category) => ({ '2d-design': '2D / DETAIL', video: 'VIDEO', 'ai-film': 'AI FILM', projects: 'PROJECTS' }[canonicalCategory(category)] || 'PROJECTS');
   const toolOptions = ['#Photoshop', '#Illustrator', '#Premiere Pro', '#After Effects', '#InDesign', '#Canva', '#MiriCanvas', '#Figma', '#Blender 3D', '#Notion', '#생성형 AI'];
   const normalizeToolTag = (value) => {
     const name = String(value || '').trim().replace(/^#+/, '').toLocaleLowerCase();
@@ -215,7 +228,11 @@
     ...row,
     periodStart: row.period_start || '',
     periodEnd: row.period_end || '',
-    storagePath: row.storage_path || ''
+    storagePath: row.storage_path || '',
+    pdfUrl: row.pdf_url || '',
+    shortformUrl: row.shortform_url || '',
+    longformUrl: row.longform_url || '',
+    siteUrl: row.site_url || ''
   }, index);
   const toDatabase = (project, index) => ({
     id: project.id,
@@ -228,8 +245,13 @@
     period_start: project.periodStart || null,
     period_end: project.periodEnd || null,
     tools: project.tools,
+    contribution: project.contribution,
     link: project.link,
     source: project.source,
+    pdf_url: project.type === 'pdf' ? project.source || project.pdfUrl || '' : project.pdfUrl || '',
+    shortform_url: project.shortformUrl || '',
+    longform_url: project.longformUrl || '',
+    site_url: project.siteUrl || '',
     storage_path: project.storagePath || '',
     alt: project.alt,
     segment: project.segment,
@@ -248,7 +270,7 @@
     });
     if (error) throw error;
     const { data } = supabaseClient.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-    return { source: data.publicUrl, storagePath: path, mediaName: file.name, mediaMime: file.type || '' };
+    return { source: data.publicUrl, storagePath: path, mediaName: file.name, mediaMime: file.type || '', ...(file.type === 'application/pdf' ? { pdfUrl: data.publicUrl } : {}) };
   };
   const projectFile = async (project) => {
     if (!project.mediaKey) return null;
@@ -257,10 +279,13 @@
     return new File([blob], project.mediaName || `${project.id}-media`, { type: project.mediaMime || blob.type || 'application/octet-stream' });
   };
   const prepareForCloud = async (project, file = null) => {
-    const upload = file || await projectFile(project);
+    const selected = file || await projectFile(project);
+    const upload = selected && selected.type !== 'application/pdf' && selected.name.toLocaleLowerCase().endsWith('.pdf')
+      ? new File([selected], selected.name, { type: 'application/pdf' })
+      : selected;
     if (!upload) return normalizeProject({ ...project, mediaKey: '' });
     const asset = await uploadAsset(upload, project.id);
-    return normalizeProject({ ...project, ...asset, mediaKey: '' });
+    return normalizeProject({ ...project, ...asset, ...(upload.type === 'application/pdf' ? { type: 'pdf', pdfUrl: asset.source } : {}), mediaKey: '' });
   };
   const writeProjects = async (items) => {
     if (!supabaseClient || !isAdminUser) throw new Error('Supabase 관리자 로그인이 필요합니다.');
@@ -364,6 +389,12 @@
       sourceNode.type = project.mediaMime || 'video/mp4';
       video.append(sourceNode);
       visual.append(video);
+    } else if (project.type === 'pdf') {
+      const documentCard = document.createElement('span');
+      documentCard.className = 'swiss-project__document';
+      documentCard.setAttribute('aria-hidden', 'true');
+      documentCard.innerHTML = '<span class="swiss-project__document-mark">PDF</span><span class="swiss-project__document-lines"><i></i><i></i><i></i></span>';
+      visual.append(documentCard);
     } else {
       const image = document.createElement('img');
       image.className = 'swiss-project__image';
@@ -383,7 +414,7 @@
     number.textContent = `${pad(originalIndex + 1)} / ${pad(projects.length)}`;
     const play = document.createElement('span');
     play.className = 'swiss-project__play';
-    play.textContent = project.type === 'video' ? 'PREVIEW' : '2D POSTER';
+    play.textContent = project.type === 'video' ? 'PREVIEW' : project.type === 'pdf' ? 'OPEN PDF' : '2D POSTER';
     const information = document.createElement('span');
     information.className = 'swiss-project__info';
     const title = document.createElement('span');
@@ -395,7 +426,7 @@
     information.append(title, category);
     media.append(visual, number, play);
     card.append(media, information);
-    card.setAttribute('aria-label', `${pad(originalIndex + 1)} ${project.title}, ${project.type === 'image' ? '2D image' : 'video'}, ${categoryName(project.category)}`);
+    card.setAttribute('aria-label', `${pad(originalIndex + 1)} ${project.title}, ${project.type === 'image' ? '2D image' : project.type === 'pdf' ? 'PDF document' : 'video'}, ${categoryName(project.category)}`);
     const item = { element: card, video, sourceNode, project, type: project.type, originalIndex, previewRequested: false };
     card.addEventListener('mouseenter', () => previewCard(item));
     card.addEventListener('mouseleave', () => {
@@ -501,8 +532,9 @@
     });
     stopPreviews();
     visibleCards = cards.filter((item) => filter === 'all'
-      || (filter === '2d-design' && item.type === 'image')
+      || (filter === '2d-design' && item.project.category === '2d-design')
       || (filter === 'video' && item.type === 'video')
+      || (filter === 'ai-film' && item.project.category === 'ai-film')
       || (filter === 'projects' && item.project.category === 'projects'));
     cards.forEach((item) => { item.element.hidden = !visibleCards.includes(item); });
     activeIndex = 0;
@@ -559,33 +591,70 @@
     mediaColumn.className = 'archive-detail-media-column';
     const media = document.createElement('div');
     media.className = 'archive-detail-media';
+    let imageHint = null;
+    let pdfLink = null;
+    let activeViewerKey = 'main';
     const copy = document.createElement('div');
     copy.className = 'archive-detail-copy';
+    const isAiFilm = canonicalCategory(project.category) === 'ai-film';
+    const header = document.createElement('header');
+    header.className = 'archive-detail-heading';
     const number = document.createElement('p');
     number.className = 'archive-detail-kicker';
-    number.textContent = `${pad(projects.indexOf(project) + 1)} / ${pad(projects.length)}  ·  ${categoryName(project.category)}`;
+    number.textContent = `${pad(projects.indexOf(project) + 1)} / ${pad(projects.length)}`;
+    const badge = document.createElement('span');
+    badge.className = 'archive-detail-category';
+    badge.textContent = categoryName(project.category);
     const title = document.createElement('h2');
     title.id = 'archiveModalTitle';
     title.textContent = project.title;
+    header.append(number, badge, title);
+
+    const specBox = document.createElement('div');
+    specBox.className = 'archive-detail-spec-box';
+    const facts = document.createElement('div');
+    facts.className = 'archive-detail-facts';
+    const periodFact = document.createElement('div'); periodFact.className = 'archive-detail-fact';
+    const periodTerm = document.createElement('span'); periodTerm.textContent = 'PERIOD';
+    const periodValue = document.createElement('p'); periodValue.textContent = project.periodStart || project.periodEnd ? `${project.periodStart || '—'}  —  ${project.periodEnd || '—'}` : '—';
+    periodFact.append(periodTerm, periodValue);
+    const roleFact = document.createElement('div'); roleFact.className = 'archive-detail-fact';
+    const roleTerm = document.createElement('span'); roleTerm.textContent = isAiFilm ? 'AI WORKFLOW' : 'ROLE';
+    const roleValue = document.createElement('p'); roleValue.textContent = project.role || '—';
+    roleFact.append(roleTerm, roleValue);
+    facts.append(periodFact, roleFact);
+    const contribution = document.createElement('div');
+    contribution.className = 'archive-detail-contribution';
+    const contributionLabel = document.createElement('span'); contributionLabel.textContent = 'CONTRIBUTION';
+    const contributionValue = document.createElement('strong'); contributionValue.textContent = `${project.contribution}%`;
+    const contributionTrack = document.createElement('span'); contributionTrack.className = 'archive-detail-contribution__track';
+    const contributionFill = document.createElement('span'); contributionFill.className = 'archive-detail-contribution__fill';
+    contributionFill.style.setProperty('--contribution-value', `${project.contribution}%`);
+    contributionTrack.append(contributionFill);
+    contribution.append(contributionLabel, contributionTrack, contributionValue);
+    specBox.append(facts, contribution);
+
+    const descriptionBlock = document.createElement('div');
+    descriptionBlock.className = 'archive-detail-description-block';
+    const descriptionLabel = document.createElement('p');
+    descriptionLabel.className = 'archive-detail-section-label';
+    descriptionLabel.textContent = isAiFilm ? 'CREATIVE & AI DIRECTION' : 'PROJECT DESCRIPTION';
     const description = document.createElement('p');
     description.className = 'archive-detail-description';
     description.textContent = project.description || '작업 설명이 아직 등록되지 않았습니다.';
-    const facts = document.createElement('dl');
-    facts.className = 'archive-detail-facts';
-    const periodTerm = document.createElement('dt'); periodTerm.textContent = 'PERIOD';
-    const periodValue = document.createElement('dd'); periodValue.textContent = project.periodStart || project.periodEnd ? `${project.periodStart || '—'}  —  ${project.periodEnd || '—'}` : '—';
-    const roleTerm = document.createElement('dt'); roleTerm.textContent = 'ROLE';
-    const roleValue = document.createElement('dd'); roleValue.textContent = project.role || '—';
-    const toolsTerm = document.createElement('dt'); toolsTerm.textContent = 'TOOLS';
-    const toolsValue = document.createElement('dd');
+    descriptionBlock.append(descriptionLabel, description);
+    const toolsBlock = document.createElement('div');
+    toolsBlock.className = 'archive-detail-tools';
+    const toolsLabel = document.createElement('p'); toolsLabel.className = 'archive-detail-section-label'; toolsLabel.textContent = 'TOOLS';
+    const toolsValue = document.createElement('div');
     toolsValue.className = 'archive-tool-tags';
     (project.tools.length ? project.tools : ['—']).forEach((tool) => {
       const tag = document.createElement('span');
       tag.textContent = tool === '—' ? tool : normalizeToolTag(tool) || `#${String(tool).replace(/^#+/, '')}`;
       toolsValue.append(tag);
     });
-    facts.append(periodTerm, periodValue, roleTerm, roleValue, toolsTerm, toolsValue);
-    copy.append(number, title, description, facts);
+    toolsBlock.append(toolsLabel, toolsValue);
+    copy.append(header, specBox, descriptionBlock, toolsBlock);
     const linkUrl = safeExternalUrl(project.link);
     if (linkUrl) {
       const link = document.createElement('a');
@@ -593,7 +662,7 @@
       link.href = linkUrl;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      link.textContent = 'PROJECT LINK ↗';
+      link.textContent = '작업물 링크 열기 ↗';
       copy.append(link);
     }
     if (adminMode && isAdminUser) {
@@ -605,11 +674,66 @@
       remove.addEventListener('click', () => deleteProject(project));
       actions.append(edit, remove); copy.append(actions);
     }
-    mediaColumn.append(media);
+    const supplemental = [
+      ['shortform', '02. 숏폼 영상', project.shortformUrl],
+      ['longform', '03. 롱폼 영상', project.longformUrl],
+      ['website', '04. 웹사이트', project.siteUrl]
+    ].map(([key, label, value]) => ({ key, label, url: safeExternalUrl(value) })).filter((item) => item.url);
+    if (supplemental.length) {
+      const viewer = document.createElement('div'); viewer.className = 'archive-detail-viewer';
+      const tabs = document.createElement('nav'); tabs.className = 'archive-detail-viewer-tabs'; tabs.setAttribute('aria-label', '프로젝트 결과물');
+      const pane = document.createElement('div'); pane.className = 'archive-detail-viewer-pane';
+      const tabItems = [{ key: 'main', label: '01. 썸네일 / 기획서' }, ...supplemental];
+      const activateViewerTab = (key) => {
+        activeViewerKey = key;
+        if (imageHint) imageHint.hidden = key !== 'main';
+        if (pdfLink) pdfLink.hidden = key !== 'main';
+        tabs.querySelectorAll('button').forEach((button) => {
+          const selected = button.dataset.viewerTab === key;
+          button.classList.toggle('is-active', selected);
+          button.setAttribute('aria-pressed', String(selected));
+        });
+        pane.replaceChildren();
+        pane.dataset.viewer = key;
+        if (key === 'main') {
+          mediaColumn.classList.remove('is-long-image');
+          pane.append(media);
+          if (project.type === 'image' && media.querySelector('img')) {
+            const image = media.querySelector('img');
+            const hint = mediaColumn.querySelector('.archive-detail-image-hint');
+            if (image.dataset.longImage === 'true') mediaColumn.classList.add('is-long-image');
+            if (hint && image.dataset.longImage === 'true') hint.textContent = '스크롤하여 상세페이지를 확인하고, 클릭 시 큰 화면으로 감상할 수 있습니다.';
+          }
+          return;
+        }
+        const item = supplemental.find((entry) => entry.key === key);
+        if (!item) return;
+        const card = document.createElement('div'); card.className = 'archive-detail-external-card';
+        const label = document.createElement('span'); label.textContent = item.label;
+        const host = document.createElement('small'); host.textContent = new URL(item.url).hostname.replace(/^www\./, '');
+        const anchor = document.createElement('a'); anchor.href = item.url; anchor.target = '_blank'; anchor.rel = 'noopener noreferrer'; anchor.textContent = '새 탭에서 열기 ↗';
+        card.append(label, host, anchor); pane.append(card);
+      };
+      tabItems.forEach((item) => {
+        const button = document.createElement('button'); button.type = 'button'; button.dataset.viewerTab = item.key; button.textContent = item.label;
+        button.setAttribute('aria-pressed', 'false'); button.addEventListener('click', () => activateViewerTab(item.key)); tabs.append(button);
+      });
+      viewer.append(tabs, pane); mediaColumn.append(viewer); activateViewerTab('main');
+    } else mediaColumn.append(media);
     layout.append(mediaColumn, copy);
     modalContent.append(layout);
     showModal(focusTarget);
-    if (project.type === 'video') {
+    requestAnimationFrame(() => contribution.classList.add('is-visible'));
+    if (project.type === 'pdf') {
+      const source = safeExternalUrl(project.pdfUrl || project.source);
+      if (source && !modal.hidden && modal.dataset.projectId === project.id) {
+        const frame = document.createElement('iframe'); frame.className = 'archive-detail-pdf'; frame.src = source; frame.title = `${project.title} PDF`; frame.loading = 'lazy';
+        frame.setAttribute('allow', 'fullscreen'); media.append(frame);
+        pdfLink = document.createElement('a'); pdfLink.className = 'archive-detail-pdf-link'; pdfLink.href = source; pdfLink.target = '_blank'; pdfLink.rel = 'noopener noreferrer'; pdfLink.textContent = '새 창에서 PDF 크게 보기 ↗';
+        pdfLink.hidden = activeViewerKey !== 'main';
+        mediaColumn.append(pdfLink);
+      } else media.textContent = 'PDF 파일을 찾을 수 없습니다.';
+    } else if (project.type === 'video') {
       const video = document.createElement('video');
       video.className = 'archive-detail-video';
       video.controls = true;
@@ -617,7 +741,7 @@
       video.preload = 'metadata';
       modalVideo = video;
       const source = await sourceFor(project);
-      if (source && !modal.hidden && modal.dataset.projectId === project.id && modalContent.contains(media)) { video.src = source; media.append(video); }
+      if (source && !modal.hidden && modal.dataset.projectId === project.id) { video.src = source; media.append(video); }
       else media.textContent = '미리보기 파일을 찾을 수 없습니다.';
     } else {
       const image = document.createElement('img');
@@ -628,17 +752,18 @@
       image.setAttribute('aria-label', `${project.title} 원본 크게 보기`);
       image.dataset.longImage = 'false';
       const source = await sourceFor(project);
-      if (source && !modal.hidden && modal.dataset.projectId === project.id && modalContent.contains(media)) {
+      if (source && !modal.hidden && modal.dataset.projectId === project.id) {
         image.classList.add('is-zoomable');
-        const showOriginalHint = document.createElement('p');
-        showOriginalHint.className = 'archive-detail-image-hint';
-        showOriginalHint.textContent = '썸네일 클릭 시 원본 크기의 작품을 감상하실 수 있습니다.';
-        mediaColumn.append(showOriginalHint);
+        imageHint = document.createElement('p');
+        imageHint.className = 'archive-detail-image-hint';
+        imageHint.textContent = '썸네일 클릭 시 원본 크기의 작품을 감상하실 수 있습니다.';
+        mediaColumn.append(imageHint);
+        imageHint.hidden = activeViewerKey !== 'main';
         const updateImageMode = () => {
           const isLongImage = image.naturalWidth > 0 && image.naturalHeight / image.naturalWidth >= 1.8;
           image.dataset.longImage = String(isLongImage);
           mediaColumn.classList.toggle('is-long-image', isLongImage);
-          showOriginalHint.textContent = isLongImage
+          imageHint.textContent = isLongImage
             ? '스크롤하여 상세페이지를 확인하고, 클릭 시 큰 화면으로 감상할 수 있습니다.'
             : '썸네일 클릭 시 원본 크기의 작품을 감상하실 수 있습니다.';
         };
@@ -671,21 +796,35 @@
     const grid = document.createElement('div'); grid.className = 'archive-editor-grid';
     const titleInput = document.createElement('input'); titleInput.type = 'text'; titleInput.required = true; titleInput.maxLength = 90; titleInput.value = existing?.title || '';
     const descriptionInput = document.createElement('textarea'); descriptionInput.rows = 3; descriptionInput.maxLength = 500; descriptionInput.value = existing?.description || '';
-    const roleInput = document.createElement('input'); roleInput.type = 'text'; roleInput.maxLength = 120; roleInput.placeholder = '기획 · 디자인 · 편집 100%'; roleInput.value = existing?.role || '';
+    const roleInput = document.createElement('input'); roleInput.type = 'text'; roleInput.maxLength = 160; roleInput.placeholder = '기획 · 디자인 · 편집'; roleInput.value = existing?.role || '';
     const categoryInput = document.createElement('select');
-    [['2d-design', '2D DESIGN'], ['video', 'VIDEO'], ['projects', 'PROJECTS']].forEach(([value, label]) => { const option = document.createElement('option'); option.value = value; option.textContent = label; categoryInput.append(option); });
-    categoryInput.value = existing?.category || 'projects';
+    [['2d-design', '2D / DETAIL'], ['video', 'VIDEO'], ['ai-film', 'AI FILM'], ['projects', 'PROJECTS']].forEach(([value, label]) => { const option = document.createElement('option'); option.value = value; option.textContent = label; categoryInput.append(option); });
+    categoryInput.value = canonicalCategory(existing?.category || 'projects');
+    const roleLabelText = document.createElement('span');
+    roleLabelText.textContent = categoryInput.value === 'ai-film' ? 'AI WORKFLOW / MODELS · 사용 AI 모델 및 파이프라인' : 'ROLE · 담당 역할';
+    const roleField = field('ROLE · 담당 역할', 'role', roleInput);
+    roleField.querySelector('span').replaceWith(roleLabelText);
+    const updateRoleLabel = () => {
+      roleLabelText.textContent = categoryInput.value === 'ai-film' ? 'AI WORKFLOW / MODELS · 사용 AI 모델 및 파이프라인' : 'ROLE · 담당 역할';
+      roleInput.placeholder = categoryInput.value === 'ai-film' ? 'Midjourney · Sora · Runway · Premiere Pro' : '기획 · 디자인 · 편집';
+    };
+    categoryInput.addEventListener('change', updateRoleLabel);
     const typeInput = document.createElement('select');
-    [['video', 'VIDEO'], ['image', 'IMAGE / POSTER']].forEach(([value, label]) => { const option = document.createElement('option'); option.value = value; option.textContent = label; typeInput.append(option); });
+    [['video', 'VIDEO'], ['image', 'IMAGE / POSTER'], ['pdf', 'PDF / PLAN']].forEach(([value, label]) => { const option = document.createElement('option'); option.value = value; option.textContent = label; typeInput.append(option); });
     typeInput.value = existing?.type || 'image';
     const sourceInput = document.createElement('input'); sourceInput.type = 'text'; sourceInput.placeholder = './assets/project-image.jpg 또는 https://...'; sourceInput.value = existing?.mediaKey ? `로컬 업로드 · ${existing.mediaName}` : existing?.storagePath ? `Supabase Storage · ${existing.mediaName || '업로드 파일'}` : existing?.source || '';
-    const fileInput = document.createElement('input'); fileInput.type = 'file'; fileInput.accept = 'image/*,video/*';
-    const fileLabel = field('미디어 파일 업로드', 'mediaFile', fileInput, '선택한 미디어는 Supabase Storage에 업로드됩니다.');
+    const fileInput = document.createElement('input'); fileInput.type = 'file'; fileInput.accept = 'image/*,video/*,.pdf,application/pdf';
+    const fileLabel = field('미디어 파일 업로드', 'mediaFile', fileInput, '이미지·영상·PDF를 Supabase Storage에 업로드합니다.');
     const mediaPreview = document.createElement('div'); mediaPreview.className = 'archive-editor-preview';
     const uploadName = document.createElement('span'); uploadName.className = 'archive-editor-upload-name'; uploadName.textContent = existing?.mediaName || '';
     fileLabel.append(uploadName);
     const periodStart = document.createElement('input'); periodStart.type = 'date'; periodStart.value = existing?.periodStart || '';
     const periodEnd = document.createElement('input'); periodEnd.type = 'date'; periodEnd.value = existing?.periodEnd || '';
+    const contribution = document.createElement('input'); contribution.type = 'range'; contribution.min = '0'; contribution.max = '100'; contribution.step = '5'; contribution.value = String(existing?.contribution ?? 100);
+    const contributionValue = document.createElement('output'); contributionValue.className = 'archive-contribution-output'; contributionValue.value = `${contribution.value}%`; contributionValue.textContent = `${contribution.value}%`;
+    contribution.addEventListener('input', () => { contributionValue.value = `${contribution.value}%`; contributionValue.textContent = `${contribution.value}%`; });
+    const contributionField = field('CONTRIBUTION · 기여도', 'contribution', contribution, '0%부터 100%까지 5% 단위로 설정합니다.');
+    contributionField.append(contributionValue);
     const selectedTools = new Set((existing?.tools || []).map(normalizeToolTag).filter(Boolean));
     const toolsField = document.createElement('div'); toolsField.className = 'archive-editor-field'; toolsField.dataset.field = 'tools';
     const toolsLabel = document.createElement('span'); toolsLabel.id = 'archive-tools-label'; toolsLabel.textContent = 'TOOLS · 작업 프로그램';
@@ -707,12 +846,16 @@
     const toolsHint = document.createElement('small'); toolsHint.textContent = '복수 선택할 수 있습니다.';
     toolsField.append(toolsLabel, toolsPicker, toolsHint);
     const linkInput = document.createElement('input'); linkInput.type = 'url'; linkInput.placeholder = 'https://'; linkInput.value = existing?.link || '';
+    const shortformInput = document.createElement('input'); shortformInput.type = 'url'; shortformInput.placeholder = 'https://youtube.com/shorts/...'; shortformInput.value = existing?.shortformUrl || '';
+    const longformInput = document.createElement('input'); longformInput.type = 'url'; longformInput.placeholder = 'https://youtube.com/watch?...'; longformInput.value = existing?.longformUrl || '';
+    const siteInput = document.createElement('input'); siteInput.type = 'url'; siteInput.placeholder = 'https://'; siteInput.value = existing?.siteUrl || '';
     grid.append(
       field('TITLE', 'title', titleInput), field('CATEGORY', 'category', categoryInput),
       field('MEDIA TYPE', 'type', typeInput), field('MEDIA PATH', 'source', sourceInput),
       fileLabel, mediaPreview, field('START DATE', 'periodStart', periodStart), field('END DATE', 'periodEnd', periodEnd),
-      field('ROLE · CONTRIBUTION', 'role', roleInput), field('DESCRIPTION', 'description', descriptionInput), toolsField,
-      field('EXTERNAL LINK', 'link', linkInput)
+      roleField, contributionField, field('DESCRIPTION', 'description', descriptionInput), toolsField,
+      field('PROJECT LINK', 'link', linkInput), field('SHORTFORM VIDEO URL', 'shortformUrl', shortformInput),
+      field('LONGFORM VIDEO URL', 'longformUrl', longformInput), field('PROJECT WEBSITE URL', 'siteUrl', siteInput)
     );
     const actions = document.createElement('div'); actions.className = 'archive-editor-actions';
     const cancel = document.createElement('button'); cancel.type = 'button'; cancel.textContent = existing ? '상세로 돌아가기' : '취소';
@@ -731,10 +874,12 @@
       editorObjectUrl = URL.createObjectURL(selectedFile);
       uploadName.textContent = selectedFile.name;
       sourceInput.value = `로컬 업로드 · ${selectedFile.name}`;
-      typeInput.value = selectedFile.type.startsWith('video/') ? 'video' : 'image';
+      typeInput.value = selectedFile.type.startsWith('video/') ? 'video' : selectedFile.type === 'application/pdf' || selectedFile.name.toLocaleLowerCase().endsWith('.pdf') ? 'pdf' : 'image';
       mediaPreview.replaceChildren();
       if (selectedFile.type.startsWith('video/')) {
         const preview = document.createElement('video'); preview.src = editorObjectUrl; preview.muted = true; preview.controls = true; preview.playsInline = true; mediaPreview.append(preview);
+      } else if (typeInput.value === 'pdf') {
+        const preview = document.createElement('div'); preview.className = 'archive-editor-pdf-preview'; preview.textContent = `PDF · ${selectedFile.name}`; mediaPreview.append(preview);
       } else {
         const preview = document.createElement('img'); preview.src = editorObjectUrl; preview.alt = '선택한 작업물 미리보기'; mediaPreview.append(preview);
       }
@@ -743,6 +888,7 @@
       if (!source || selectedFile || !modalContent.contains(mediaPreview)) return;
       mediaPreview.replaceChildren();
       if (existing.type === 'video') { const preview = document.createElement('video'); preview.src = source; preview.muted = true; preview.controls = true; preview.playsInline = true; mediaPreview.append(preview); }
+      else if (existing.type === 'pdf') { const preview = document.createElement('div'); preview.className = 'archive-editor-pdf-preview'; preview.textContent = `PDF · ${existing.mediaName || existing.title}`; mediaPreview.append(preview); }
       else { const preview = document.createElement('img'); preview.src = source; preview.alt = existing.title; mediaPreview.append(preview); }
     });
 
@@ -768,10 +914,13 @@
           title: titleInput.value.trim(), description: descriptionInput.value.trim(),
           role: roleInput.value.trim(),
           category: categoryInput.value, type: typeInput.value,
-          label: `${categoryName(categoryInput.value)} · ${typeInput.value === 'image' ? 'IMAGE' : 'MOTION'}`,
+          label: `${categoryName(categoryInput.value)} · ${typeInput.value === 'image' ? 'IMAGE' : typeInput.value === 'pdf' ? 'PDF' : 'MOTION'}`,
           periodStart: periodStart.value, periodEnd: periodEnd.value,
+          contribution: Number(contribution.value),
           tools: toolOptions.filter((tool) => selectedTools.has(tool)),
           link: linkInput.value.trim(),
+          shortformUrl: shortformInput.value.trim(), longformUrl: longformInput.value.trim(), siteUrl: siteInput.value.trim(),
+          pdfUrl: typeInput.value === 'pdf' ? currentExisting?.pdfUrl || currentExisting?.source || '' : '',
           source: selectedFile || keepOldLocalUpload ? '' : keepOldCloudUpload ? currentExisting.source : enteredSource,
           storagePath: keepOldCloudUpload ? currentExisting.storagePath : '',
           mediaKey: selectedFile ? '' : keepOldLocalUpload ? currentExisting.mediaKey : '',
