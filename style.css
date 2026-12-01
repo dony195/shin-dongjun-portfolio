@@ -2349,9 +2349,6 @@ body.clean-view-preview .audio-dock { opacity: .08 !important; transition: opaci
   .archive-detail-pdf { height: 48vh; }
 }
 
-.paris-video-frame.has-youtube video,
-.paris-video-frame.has-youtube .paris-preview-prompt { display: none !important; }
-.paris-youtube-player { position: absolute; z-index: 2; inset: 0; display: block; width: 100%; height: 100%; border: 0; background: #05070b; }
 .paris-admin-config-button { position: absolute; z-index: 8; top: clamp(62px, 9vh, 104px); right: clamp(22px, 4vw, 58px); padding: 8px 12px; border: 1px solid rgba(255,255,255,.32); border-radius: 999px; background: rgba(7,11,18,.48); color: rgba(255,255,255,.84); font: 400 8px/1.2 var(--mono); letter-spacing: .04em; cursor: pointer; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .paris-admin-config-button:hover { border-color: rgba(255,255,255,.75); background: rgba(255,255,255,.13); color: #fff; }
 .paris-admin-config-button[hidden] { display: none !important; }
@@ -2372,16 +2369,19 @@ body.clean-view-preview .audio-dock { opacity: .08 !important; transition: opaci
 .paris-admin-form footer button { padding: 9px 13px; border: 1px solid rgba(255,255,255,.3); border-radius: 999px; background: rgba(255,255,255,.08); color: #fff; font: 400 9px/1 var(--mono); cursor: pointer; }
 .paris-admin-form footer button[type="submit"] { background: rgba(255,255,255,.2); }
 .paris-admin-form footer button:disabled { opacity: .55; cursor: wait; }
-.archive-detail-youtube-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid rgba(255,255,255,.24); background: rgba(2,5,10,.75); }
-.archive-detail-youtube-frame.is-vertical { width: min(100%, 320px); aspect-ratio: 9 / 16; margin-inline: auto; }
-.archive-detail-youtube { display: block; width: 100%; height: 100%; border: 0; }
-.archive-detail-youtube-fallback { display: inline-block; margin-top: 9px; color: rgba(255,255,255,.55); font: 400 9px/1.4 "Pretendard", sans-serif; text-decoration: underline; text-decoration-color: rgba(255,255,255,.28); text-underline-offset: 3px; transition: color .2s ease; }
-.archive-detail-youtube-fallback:hover, .archive-detail-youtube-fallback:focus-visible { color: var(--accent); }
+.archive-detail-youtube-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid rgba(255,255,255,.24); background: rgba(2,5,10,.75); box-shadow: 0 18px 45px rgba(0,0,0,.24); }
+.archive-detail-youtube-card { position: absolute; inset: 0; display: block; overflow: hidden; color: #fff; text-decoration: none; }
+.archive-detail-youtube-thumbnail { display: block; width: 100%; height: 100%; object-fit: cover; background: linear-gradient(145deg,rgba(255,255,255,.1),rgba(4,8,14,.8)); transition: transform .55s cubic-bezier(.2,.72,.18,1), filter .4s ease; }
+.archive-detail-youtube-thumbnail.is-missing { opacity: 0; }
+.archive-detail-youtube-watch { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 9px; color: #fff; background: linear-gradient(0deg,rgba(2,5,10,.4),rgba(2,5,10,.12)); }
+.archive-detail-youtube-watch > span { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; padding: 0 16px; border: 1px solid rgba(255,255,255,.38); border-radius: 999px; background: rgba(7,11,18,.62); box-shadow: 0 5px 22px rgba(0,0,0,.3); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font: 400 9px/1 var(--mono); letter-spacing: .08em; }
+.archive-detail-youtube-watch > span:first-child { padding: 0 15px; color: var(--accent); font-size: 12px; text-shadow: 0 0 12px var(--accent-glow); }
+.archive-detail-youtube-card:hover .archive-detail-youtube-thumbnail, .archive-detail-youtube-card:focus-visible .archive-detail-youtube-thumbnail { transform: scale(1.035); filter: brightness(1.12); }
+.archive-detail-youtube-card:hover .archive-detail-youtube-watch > span, .archive-detail-youtube-card:focus-visible .archive-detail-youtube-watch > span { border-color: var(--accent); background: rgba(255,77,0,.22); }
 @media (max-width: 760px) {
   .paris-admin-config-button { top: 52px; right: 16px; font-size: 7px; }
   .paris-admin-track-list fieldset { grid-template-columns: 1fr; }
   .paris-admin-track-list label:last-child { grid-column: auto; }
-  .archive-detail-youtube-frame.is-vertical { width: min(100%, 250px); }
 }
 
 /* Cinema International Orange signature accents. */
@@ -2481,62 +2481,6 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 .paris-admin-form footer button[type="submit"]:focus-visible { border-color: var(--accent); background: rgba(255,77,0,.32); }
 .paris-admin-error[data-state="pending"] { color: rgba(255,255,255,.76); }
 
-.paris-cinema-modal {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  width: 100vw;
-  height: 100vh;
-  max-width: none;
-  max-height: none;
-  place-items: center;
-  overflow: hidden;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #fff;
-}
-.paris-cinema-modal:not([open]) { display: none; }
-.paris-cinema-modal::backdrop { background: rgba(2,4,8,.96); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
-.paris-cinema-modal__scrim { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; cursor: default; }
-.paris-cinema-modal__player {
-  position: relative;
-  z-index: 1;
-  width: min(92vw, 1400px);
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  border: 1px solid rgba(255,255,255,.2);
-  background: #030508;
-  box-shadow: 0 28px 120px rgba(0,0,0,.62), 0 0 48px rgba(255,77,0,.06);
-}
-.paris-cinema-modal__player.is-vertical { width: min(32vw, 420px); max-height: 86vh; aspect-ratio: 9 / 16; }
-.paris-cinema-modal__iframe { display: block; width: 100%; height: 100%; border: 0; }
-.paris-cinema-modal__close {
-  position: fixed;
-  z-index: 3;
-  top: max(20px, env(safe-area-inset-top));
-  right: max(22px, env(safe-area-inset-right));
-  display: grid;
-  width: 46px;
-  height: 46px;
-  place-items: center;
-  border: 1px solid rgba(255,255,255,.42);
-  border-radius: 50%;
-  background: rgba(9,12,18,.58);
-  color: #fff;
-  font: 300 27px/1 "Manrope", sans-serif;
-  cursor: pointer;
-  backdrop-filter: blur(12px);
-}
-.paris-cinema-modal__close:hover,
-.paris-cinema-modal__close:focus-visible { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 18px var(--accent-glow); }
-.paris-cinema-modal__fallback { position: relative; z-index: 1; color: rgba(255,255,255,.58); font: 400 10px/1.4 "Pretendard", sans-serif; text-decoration: underline; text-decoration-color: rgba(255,255,255,.28); text-underline-offset: 4px; transition: color .2s ease; }
-.paris-cinema-modal__fallback:hover, .paris-cinema-modal__fallback:focus-visible { color: var(--accent); }
 .paris-preview-toast {
   position: fixed;
   z-index: 100001;
@@ -2560,11 +2504,9 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 .paris-preview-toast[hidden] { display: none !important; }
 .paris-preview-toast.is-visible { opacity: 1; transform: translate(50%, 0); }
 
-@media (max-width: 760px) {
-  .paris-cinema-modal__player { width: calc(100vw - 28px); }
-  .paris-cinema-modal__player.is-vertical { width: min(74vw, 380px); max-height: 82vh; }
-  .paris-cinema-modal__close { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 40px; height: 40px; }
-}
+html.portfolio-data-loading .scene-page--paris .paris-showcase,
+html.portfolio-data-loading .scene-page--paris .paris-admin-config-button,
+html.portfolio-data-loading .scene-page--archive .swiss-archive { visibility: hidden; }
 
 /* Native, zero-lag cursor artwork and strict hit-testing for inactive scenes. */
 .scene-page:not(.is-active) { visibility: hidden; pointer-events: none; }

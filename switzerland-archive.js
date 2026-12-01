@@ -308,13 +308,13 @@
   const loadCloudProjects = async ({ initial = false, silent = false } = {}) => {
     if (!supabaseClient) {
       if (!silent) setStatus('Supabase CDN을 불러오지 못했습니다. 네트워크 연결을 확인해 주세요.');
-      return;
+      return false;
     }
     const { data, error } = await supabaseClient.from('projects').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
     if (error) {
       if (!silent) setStatus('클라우드 설정이 필요합니다. SQL을 실행하면 작업물을 불러옵니다.');
       console.warn('[Archive] Could not load Supabase projects.', error);
-      return;
+      return false;
     }
     const rows = data || [];
     const archiveRows = rows.filter((row) => !String(row.id || '').startsWith(PARIS_CONFIG_PREFIX));
@@ -322,9 +322,10 @@
     projects = cloudHasRows
       ? archiveRows.map(fromDatabase)
       : (initial && adminMode && legacyProjects.length ? legacyProjects : defaultProjects).map(normalizeProject);
-    rebuildCards();
+    if (!initial) rebuildCards();
     if (!silent && !cloudHasRows && adminMode && legacyProjects.length) setStatus(`이 브라우저에 기존 작업물 ${legacyProjects.length}개가 있습니다. 로그인 후 클라우드로 옮길 수 있어요.`);
     if (!silent && !cloudHasRows && !legacyProjects.length) setStatus('클라우드가 비어 있어 기본 예시 작업물을 표시합니다.');
+    return true;
   };
   const removeCloudAsset = async (path) => {
     if (!path || !supabaseClient || !isAdminUser) return;
@@ -750,33 +751,64 @@
       ['website', '04. 웹사이트', project.siteUrl]
     ].map(([key, label, value]) => ({ key, label, url: safeExternalUrl(value), youtube: window.PortfolioYouTube?.parse(value) || null }))
       .filter((item) => item.url);
-    let directVideoUrl = null;
+    const createYouTubeThumbnailCard = (item) => {
+      const frame = document.createElement('div');
+      frame.className = 'archive-detail-youtube-frame';
+      const link = document.createElement('a');
+      link.className = 'archive-detail-youtube-card';
+      link.href = item.youtube.watchUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.setAttribute('aria-label', `${project.title} · YouTube에서 보기`);
+      const image = document.createElement('img');
+      image.className = 'archive-detail-youtube-thumbnail';
+      image.alt = `${project.title} YouTube 썸네일`;
+      image.loading = 'eager';
+      image.decoding = 'async';
+      const thumbnailUrls = ['maxresdefault.jpg', 'sddefault.jpg', 'hqdefault.jpg', 'mqdefault.jpg']
+        .map((name) => `https://i.ytimg.com/vi/${item.youtube.id}/${name}`);
+      let fallbackIndex = 0;
+      let customThumbnail = false;
+      const useYoutubeFallback = () => {
+        customThumbnail = false;
+        fallbackIndex = 0;
+        image.classList.remove('is-missing');
+        image.src = thumbnailUrls[fallbackIndex];
+      };
+      image.addEventListener('error', () => {
+        if (customThumbnail) { useYoutubeFallback(); return; }
+        fallbackIndex += 1;
+        if (fallbackIndex < thumbnailUrls.length) image.src = thumbnailUrls[fallbackIndex];
+        else image.classList.add('is-missing');
+      });
+      image.src = thumbnailUrls[0];
+      if (project.type === 'image' || String(project.mediaMime || '').startsWith('image/')) {
+        sourceFor(project).then((source) => {
+          if (!source || !link.isConnected) return;
+          customThumbnail = true;
+          image.classList.remove('is-missing');
+          image.src = source;
+        });
+      }
+      const action = document.createElement('span');
+      action.className = 'archive-detail-youtube-watch';
+      const playIcon = document.createElement('span'); playIcon.setAttribute('aria-hidden', 'true'); playIcon.textContent = '▶';
+      const actionLabel = document.createElement('span'); actionLabel.textContent = 'WATCH ON YOUTUBE';
+      action.append(playIcon, actionLabel);
+      link.append(image, action);
+      frame.append(link);
+      return frame;
+    };
+    let directYoutubeItem = null;
     if (isSingleVideoCategory) {
       const firstYoutube = supplemental.find((item) => item.youtube);
       if (firstYoutube) {
-        directVideoUrl = firstYoutube;
+        directYoutubeItem = firstYoutube;
         const viewer = document.createElement('div'); viewer.className = 'archive-detail-viewer archive-detail-viewer--single';
         const pane = document.createElement('div'); pane.className = 'archive-detail-viewer-pane'; pane.dataset.viewer = 'main';
-        const playerFrame = document.createElement('div');
-        playerFrame.className = `archive-detail-youtube-frame${firstYoutube.youtube.isShort || firstYoutube.key === 'shortform' ? ' is-vertical' : ''}`;
-        const iframe = document.createElement('iframe');
-        iframe.className = 'archive-detail-youtube';
-        iframe.src = firstYoutube.youtube.embedUrl;
-        iframe.title = `${project.title} ${firstYoutube.label}`;
-        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-        iframe.setAttribute('allowfullscreen', '');
-        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-        playerFrame.append(iframe);
-        pane.append(playerFrame);
+        pane.append(createYouTubeThumbnailCard(firstYoutube));
         viewer.append(pane);
         mediaColumn.append(viewer);
-        const fallbackLink = document.createElement('a');
-        fallbackLink.className = 'archive-detail-youtube-fallback';
-        fallbackLink.href = firstYoutube.url;
-        fallbackLink.target = '_blank';
-        fallbackLink.rel = 'noopener noreferrer';
-        fallbackLink.textContent = '유튜브에서 직접 재생이 안 될 경우 새 창으로 보기 ↗';
-        mediaColumn.append(fallbackLink);
       } else mediaColumn.append(media);
     } else if (supplemental.length) {
       const viewer = document.createElement('div'); viewer.className = 'archive-detail-viewer';
@@ -808,24 +840,7 @@
         const item = supplemental.find((entry) => entry.key === key);
         if (!item) return;
         if (item.youtube) {
-          const playerFrame = document.createElement('div');
-          playerFrame.className = `archive-detail-youtube-frame${item.youtube.isShort || item.key === 'shortform' ? ' is-vertical' : ''}`;
-          const iframe = document.createElement('iframe');
-          iframe.className = 'archive-detail-youtube';
-          iframe.src = item.youtube.embedUrl;
-          iframe.title = `${project.title} ${item.label}`;
-          iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-          iframe.setAttribute('allowfullscreen', '');
-          iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-          playerFrame.append(iframe);
-          pane.append(playerFrame);
-          const fallbackLink = document.createElement('a');
-          fallbackLink.className = 'archive-detail-youtube-fallback';
-          fallbackLink.href = item.url;
-          fallbackLink.target = '_blank';
-          fallbackLink.rel = 'noopener noreferrer';
-          fallbackLink.textContent = '유튜브에서 직접 재생이 안 될 경우 새 창으로 보기 ↗';
-          pane.append(fallbackLink);
+          pane.append(createYouTubeThumbnailCard(item));
           return;
         }
         const card = document.createElement('div'); card.className = 'archive-detail-external-card';
@@ -846,8 +861,8 @@
     modalContent.append(layout);
     showModal(focusTarget);
     requestAnimationFrame(() => contribution.classList.add('is-visible'));
-    if (directVideoUrl) {
-      // General VIDEO projects use the linked YouTube player as their main view, without tabs.
+    if (directYoutubeItem) {
+      // VIDEO projects use the linked YouTube thumbnail card as their main view, without tabs.
     } else if (project.type === 'pdf') {
       const source = safeExternalUrl(project.pdfUrl || project.source);
       if (source && !modal.hidden && modal.dataset.projectId === project.id) {
@@ -1185,6 +1200,9 @@
   });
   migrateButton?.addEventListener('click', migrateLegacyProjects);
 
+  let remoteDataReady = false;
+  let pendingProjectsRefresh = false;
+  let pendingParisRefresh = false;
   if (supabaseClient) {
     supabaseClient.auth.onAuthStateChange((_event, session) => {
       const user = session?.user || null;
@@ -1198,7 +1216,10 @@
       return checkAdminAccess(data.session?.user || null);
     }).catch((error) => console.warn('[Archive] Could not restore Supabase session.', error));
     supabaseClient.channel('public-project-archive')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'projects' }, () => loadCloudProjects({ silent: true }))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'projects' }, () => {
+        if (!remoteDataReady) { pendingProjectsRefresh = true; return; }
+        loadCloudProjects({ silent: true });
+      })
       .subscribe();
   }
 
@@ -1316,13 +1337,34 @@
   if (supabaseClient) {
     supabaseClient.channel('portfolio-paris-tracks-live')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'paris_tracks' }, () => {
+        if (!remoteDataReady) { pendingParisRefresh = true; return; }
         loadParisTracks().then(publishParisTracks).catch((error) => console.warn('[Archive] Could not refresh live Paris tracks.', error));
       })
       .subscribe();
   }
-  window.dispatchEvent(new Event('portfolio:archive-ready'));
-  rebuildCards();
   updateAdminAccess();
-  loadCloudProjects({ initial: true });
   if (!adminMode && adminTools) adminTools.remove();
+
+  const initializeRemoteContent = async () => {
+    const [projectsResult, parisResult] = await Promise.allSettled([
+      loadCloudProjects({ initial: true, silent: true }),
+      loadParisTracks()
+    ]);
+    if (projectsResult.status === 'rejected') console.warn('[Archive] Initial project data request failed.', projectsResult.reason);
+    if (parisResult.status === 'rejected') console.warn('[Archive] Initial Paris track request failed.', parisResult.reason);
+    rebuildCards();
+    if (parisResult.status === 'fulfilled' && parisResult.value?.length) publishParisTracks(parisResult.value);
+    document.documentElement.classList.remove('portfolio-data-loading');
+    remoteDataReady = true;
+    window.dispatchEvent(new Event('portfolio:archive-ready'));
+    if (pendingProjectsRefresh) { pendingProjectsRefresh = false; loadCloudProjects({ silent: true }); }
+    if (pendingParisRefresh) { pendingParisRefresh = false; loadParisTracks().then(publishParisTracks).catch((error) => console.warn('[Archive] Could not refresh live Paris tracks.', error)); }
+  };
+  initializeRemoteContent().catch((error) => {
+    console.warn('[Archive] Could not initialize cloud content.', error);
+    rebuildCards();
+    document.documentElement.classList.remove('portfolio-data-loading');
+    remoteDataReady = true;
+    window.dispatchEvent(new Event('portfolio:archive-ready'));
+  });
 })();

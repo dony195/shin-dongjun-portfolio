@@ -18,9 +18,11 @@
       return {
         id,
         isShort: parts[0] === 'shorts',
-        embedUrl: `https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1`
+        watchUrl: parts[0] === 'shorts'
+          ? `https://www.youtube.com/shorts/${id}`
+          : `https://www.youtube.com/watch?v=${id}`
       };
     } catch { return null; }
   };
-  window.PortfolioYouTube = Object.freeze({ parse, embedUrl: (input) => parse(input)?.embedUrl || '' });
+  window.PortfolioYouTube = Object.freeze({ parse });
 })();

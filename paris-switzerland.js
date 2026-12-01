@@ -7,10 +7,6 @@
     const sourceElement = video?.querySelector('source');
     const prompt = section?.querySelector('[data-paris-preview-toggle]');
     const trackButtons = [...(section?.querySelectorAll('[data-paris-track]') ?? [])];
-    const bgm = document.getElementById('siteBgm');
-    const volumeRange = document.getElementById('volumeRange');
-    const playPreferenceKey = 'sdj-bgm-cosmos-autoplay-v4';
-    const bgmSilenceFloor = 0.001;
     if (!section || !showcase || !frame || !video || !sourceElement || !prompt) return;
 
     const previewSource = './assets/Still Here With This Glass.mp4';
@@ -30,65 +26,15 @@
     let previewTimeout = 0;
     let pointerInside = false;
     let previewStarting = false;
-    let bgmFadeFrame = 0;
-    let bgmFadeToken = 0;
     let previewToken = 0;
     let playbackBlocked = false;
     let adminDialog = null;
     let adminFields = [];
-    let cinemaDialog = null;
-    let cinemaPlayer = null;
-    let cinemaOpen = false;
-    let cinemaShouldResumeBgm = false;
-    let cinemaReturnVolume = 0;
     let toastTimer = 0;
     let toastHideTimer = 0;
-    let lastFrameFocus = null;
 
     const isParisActive = () => !section.hidden && section.classList.contains('is-active');
 
-    const bgmIsWanted = () => {
-      try { return window.localStorage.getItem(playPreferenceKey) !== 'off'; }
-      catch { return true; }
-    };
-    const bgmIsPlaying = () => Boolean(bgm && !bgm.paused && !bgm.ended && !bgm.muted && bgm.volume > 0);
-    const cancelBgmFade = () => {
-      bgmFadeToken += 1;
-      if (bgmFadeFrame) window.cancelAnimationFrame(bgmFadeFrame);
-      bgmFadeFrame = 0;
-    };
-    const fadeBgmVolume = (target, duration, onComplete) => {
-      if (!bgm) { onComplete?.(); return; }
-      cancelBgmFade();
-      const token = bgmFadeToken;
-      const startVolume = bgm.volume;
-      const startedAt = performance.now();
-      const tick = (now) => {
-        if (token !== bgmFadeToken) return;
-        const progress = Math.min(1, (now - startedAt) / duration);
-        const eased = progress * progress * (3 - 2 * progress);
-        bgm.volume = startVolume + (target - startVolume) * eased;
-        if (progress < 1) bgmFadeFrame = window.requestAnimationFrame(tick);
-        else {
-          bgmFadeFrame = 0;
-          bgm.volume = target;
-          onComplete?.();
-        }
-      };
-      bgmFadeFrame = window.requestAnimationFrame(tick);
-    };
-    const resumeBgm = (volume, duration = 520) => {
-      if (!bgm || !bgmIsWanted()) {
-        if (bgm) bgm.volume = volume;
-        return;
-      }
-      if (volume <= 0) {
-        bgm.volume = 0;
-        return;
-      }
-      bgm.volume = bgmSilenceFloor;
-      bgm.play().then(() => fadeBgmVolume(volume, duration)).catch(() => { bgm.volume = volume; });
-    };
     const paintPrompt = (playing) => {
       showcase.classList.toggle('is-previewing', playing);
       prompt.setAttribute('aria-pressed', String(playing));
@@ -125,13 +71,13 @@
     };
     const beginVideoPlayback = (token) => {
       if (token !== previewToken) return;
-      if (!isParisActive() || !pointerInside || cinemaOpen) return stopPreview();
+      if (!isParisActive() || !pointerInside) return stopPreview();
       previewStarting = false;
       video.muted = false;
       video.volume = .82;
       video.currentTime = projects[activeProject]?.previewUrl ? 0 : video.currentTime;
       const finishPreviewStart = () => {
-        if (token !== previewToken || section.hidden || cinemaOpen) return stopPreview();
+        if (token !== previewToken || section.hidden) return stopPreview();
         paintPrompt(true);
         clearPreviewTimer();
         previewTimeout = window.setTimeout(() => stopPreview(), 5000);
@@ -149,7 +95,7 @@
       });
     };
     const startPreview = () => {
-      if (!isParisActive() || cinemaOpen || previewStarting || !video.paused || playbackBlocked) return;
+      if (!isParisActive() || previewStarting || !video.paused || playbackBlocked) return;
       previewStarting = true;
       const token = ++previewToken;
       document.body.classList.add('paris-cinema-active');
@@ -185,69 +131,16 @@
       }, 2300);
     };
 
-    cinemaDialog = document.createElement('dialog');
-    cinemaDialog.className = 'paris-cinema-modal';
-    cinemaDialog.setAttribute('aria-label', '대표작 풀버전 영상');
-    cinemaDialog.innerHTML = '<button class="paris-cinema-modal__scrim" type="button" data-paris-theater-dismiss aria-label="극장 영상 닫기"></button><button class="paris-cinema-modal__close" type="button" data-paris-theater-dismiss aria-label="닫기">×</button><div class="paris-cinema-modal__player" data-paris-theater-player></div><a class="paris-cinema-modal__fallback" data-paris-theater-fallback target="_blank" rel="noopener noreferrer">유튜브에서 직접 재생이 안 될 경우 새 창으로 보기 ↗</a>';
-    document.body.append(cinemaDialog);
-    cinemaPlayer = cinemaDialog.querySelector('[data-paris-theater-player]');
-    const cinemaFallback = cinemaDialog.querySelector('[data-paris-theater-fallback]');
-    const closeCinema = () => cinemaDialog.close();
-    const openCinema = () => {
+    const openFullVersion = () => {
       const project = projects[activeProject];
       const youtube = window.PortfolioYouTube?.parse(project?.youtubeUrl);
       if (!youtube) {
         showToast('풀버전 영상 준비 중입니다');
         return;
       }
-      lastFrameFocus = document.activeElement;
-      cinemaShouldResumeBgm = bgmIsWanted() && bgmIsPlaying();
-      cinemaReturnVolume = bgm?.volume ?? .42;
-      cinemaOpen = true;
       stopPreview();
-      const showPlayer = () => {
-        const iframe = document.createElement('iframe');
-        const playerUrl = new URL(youtube.embedUrl);
-        playerUrl.searchParams.set('autoplay', '1');
-        playerUrl.searchParams.set('playsinline', '1');
-        iframe.className = 'paris-cinema-modal__iframe';
-        iframe.src = playerUrl.toString();
-        iframe.title = `${project.title} 풀버전 영상`;
-        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-        iframe.setAttribute('allowfullscreen', '');
-        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-        cinemaPlayer.classList.toggle('is-vertical', youtube.isShort);
-        cinemaPlayer.replaceChildren(iframe);
-        cinemaFallback.href = project.youtubeUrl;
-        document.body.classList.add('paris-theater-open');
-        cinemaDialog.showModal();
-        cinemaDialog.querySelector('.paris-cinema-modal__close').focus();
-      };
-      if (bgm && !bgm.paused && bgm.volume > 0) fadeBgmVolume(bgmSilenceFloor, 240, () => { bgm.pause(); showPlayer(); });
-      else {
-        cancelBgmFade();
-        if (bgm) bgm.pause();
-        showPlayer();
-      }
+      window.open(youtube.watchUrl, '_blank', 'noopener,noreferrer');
     };
-    cinemaDialog.querySelectorAll('[data-paris-theater-dismiss]').forEach((button) => button.addEventListener('click', closeCinema));
-    cinemaDialog.addEventListener('click', (event) => { if (event.target === cinemaDialog) closeCinema(); });
-    cinemaDialog.addEventListener('close', () => {
-      cinemaOpen = false;
-      cinemaPlayer.replaceChildren();
-      cinemaPlayer.classList.remove('is-vertical');
-      cinemaFallback.removeAttribute('href');
-      document.body.classList.remove('paris-theater-open');
-      if (cinemaShouldResumeBgm && bgmIsWanted()) resumeBgm(cinemaReturnVolume, 560);
-      else if (bgm) {
-        cancelBgmFade();
-        bgm.volume = cinemaReturnVolume;
-      }
-      cinemaShouldResumeBgm = false;
-      lastFrameFocus?.focus?.();
-      lastFrameFocus = null;
-    });
-
     video.muted = true;
     video.volume = .82;
     video.loop = true;
@@ -263,25 +156,21 @@
       if (event.pointerType === 'touch') return;
       stopPreview();
     });
-    frame.addEventListener('click', openCinema);
+    frame.addEventListener('click', openFullVersion);
     frame.addEventListener('keydown', (event) => {
       if (event.target !== frame || !['Enter', ' '].includes(event.key)) return;
       event.preventDefault();
-      openCinema();
-    });
-    volumeRange?.addEventListener('input', () => {
-      if (cinemaOpen && cinemaShouldResumeBgm) cinemaReturnVolume = Number(volumeRange.value) || 0;
+      openFullVersion();
     });
 
-    const selectProject = (index, force = false) => {
+    const selectProject = (index, force = false, immediate = false) => {
       const project = projects[index];
       if (!project || (index === activeProject && !force)) return;
       stopPreview();
       activeProject = index;
       window.clearTimeout(switchTimer);
       window.clearTimeout(switchEndTimer);
-      showcase.classList.add('is-switching');
-      switchTimer = window.setTimeout(() => {
+      const updatePresentation = () => {
         numberOutput.innerHTML = `${project.number} <span>/ 03</span>`;
         titleOutput.textContent = project.title;
         roleOutput.textContent = project.subtitle;
@@ -296,6 +185,15 @@
         });
         frame.setAttribute('aria-label', `${project.trackLabel} ${project.title} 풀버전 영상 열기`);
         showProjectMedia(project);
+      };
+      if (immediate) {
+        updatePresentation();
+        showcase.classList.remove('is-switching');
+        return;
+      }
+      showcase.classList.add('is-switching');
+      switchTimer = window.setTimeout(() => {
+        updatePresentation();
         switchEndTimer = window.setTimeout(() => showcase.classList.remove('is-switching'), 100);
       }, 170);
     };
@@ -388,7 +286,7 @@
       });
       if (!changed) return;
       fillAdminFields();
-      selectProject(activeProject, true);
+      selectProject(activeProject, true, document.documentElement.classList.contains('portfolio-data-loading'));
     };
     const updateAdminButton = () => {
       adminButton.hidden = !window.PortfolioArchiveAdmin?.isAdmin?.();
@@ -436,10 +334,7 @@
       } finally { save.disabled = false; }
     });
     window.addEventListener('portfolio:admin-state', updateAdminButton);
-    window.addEventListener('portfolio:archive-ready', () => {
-      updateAdminButton();
-      window.PortfolioArchiveAdmin?.loadParisTracks?.().then(applyTrackConfig).catch((error) => console.warn('[Paris] Could not load saved track settings.', error));
-    });
+    window.addEventListener('portfolio:archive-ready', updateAdminButton);
     window.addEventListener('portfolio:paris-tracks-loaded', (event) => applyTrackConfig(event.detail));
     if (window.PortfolioArchiveAdmin) updateAdminButton();
 
