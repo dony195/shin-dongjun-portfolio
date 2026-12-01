@@ -61,6 +61,7 @@
       soundButton.classList.toggle('is-playing', playing);
       soundButton.setAttribute('aria-pressed', String(playing));
     }
+    playlistButton?.classList.toggle('is-playing', playing);
     if (volumeButton) {
       volumeButton.classList.toggle('is-muted', muted);
       volumeButton.setAttribute('aria-label', volumeRange?.hidden ? '볼륨 조절 열기' : '볼륨 조절 닫기');
