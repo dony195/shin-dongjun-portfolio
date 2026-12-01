@@ -658,6 +658,7 @@
     mediaColumn.className = 'archive-detail-media-column';
     const media = document.createElement('div');
     media.className = 'archive-detail-media';
+    const isSingleVideoCategory = canonicalCategory(project.category) === 'video';
     let imageHint = null;
     let pdfLink = null;
     let activeViewerKey = 'main';
@@ -749,7 +750,35 @@
       ['website', '04. 웹사이트', project.siteUrl]
     ].map(([key, label, value]) => ({ key, label, url: safeExternalUrl(value), youtube: window.PortfolioYouTube?.parse(value) || null }))
       .filter((item) => item.url);
-    if (supplemental.length) {
+    let directVideoUrl = null;
+    if (isSingleVideoCategory) {
+      const firstYoutube = supplemental.find((item) => item.youtube);
+      if (firstYoutube) {
+        directVideoUrl = firstYoutube;
+        const viewer = document.createElement('div'); viewer.className = 'archive-detail-viewer archive-detail-viewer--single';
+        const pane = document.createElement('div'); pane.className = 'archive-detail-viewer-pane'; pane.dataset.viewer = 'main';
+        const playerFrame = document.createElement('div');
+        playerFrame.className = `archive-detail-youtube-frame${firstYoutube.youtube.isShort || firstYoutube.key === 'shortform' ? ' is-vertical' : ''}`;
+        const iframe = document.createElement('iframe');
+        iframe.className = 'archive-detail-youtube';
+        iframe.src = firstYoutube.youtube.embedUrl;
+        iframe.title = `${project.title} ${firstYoutube.label}`;
+        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+        iframe.setAttribute('allowfullscreen', '');
+        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        playerFrame.append(iframe);
+        pane.append(playerFrame);
+        viewer.append(pane);
+        mediaColumn.append(viewer);
+        const fallbackLink = document.createElement('a');
+        fallbackLink.className = 'archive-detail-youtube-fallback';
+        fallbackLink.href = firstYoutube.url;
+        fallbackLink.target = '_blank';
+        fallbackLink.rel = 'noopener noreferrer';
+        fallbackLink.textContent = '유튜브에서 직접 재생이 안 될 경우 새 창으로 보기 ↗';
+        mediaColumn.append(fallbackLink);
+      } else mediaColumn.append(media);
+    } else if (supplemental.length) {
       const viewer = document.createElement('div'); viewer.className = 'archive-detail-viewer';
       const tabs = document.createElement('nav'); tabs.className = 'archive-detail-viewer-tabs'; tabs.setAttribute('aria-label', '프로젝트 결과물');
       const pane = document.createElement('div'); pane.className = 'archive-detail-viewer-pane';
@@ -817,7 +846,9 @@
     modalContent.append(layout);
     showModal(focusTarget);
     requestAnimationFrame(() => contribution.classList.add('is-visible'));
-    if (project.type === 'pdf') {
+    if (directVideoUrl) {
+      // General VIDEO projects use the linked YouTube player as their main view, without tabs.
+    } else if (project.type === 'pdf') {
       const source = safeExternalUrl(project.pdfUrl || project.source);
       if (source && !modal.hidden && modal.dataset.projectId === project.id) {
         const frame = document.createElement('iframe'); frame.className = 'archive-detail-pdf'; frame.src = source; frame.title = `${project.title} PDF`; frame.loading = 'lazy';
@@ -829,7 +860,6 @@
     } else if (project.type === 'video') {
       const video = document.createElement('video');
       video.className = 'archive-detail-video';
-      video.dataset.bgmHoldEnabled = 'true';
       video.controls = true;
       video.playsInline = true;
       video.preload = 'metadata';

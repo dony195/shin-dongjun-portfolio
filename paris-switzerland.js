@@ -9,7 +9,7 @@
     const trackButtons = [...(section?.querySelectorAll('[data-paris-track]') ?? [])];
     const bgm = document.getElementById('siteBgm');
     const volumeRange = document.getElementById('volumeRange');
-    const playPreferenceKey = 'sdj-bgm-cosmos-autoplay-v3';
+    const playPreferenceKey = 'sdj-bgm-cosmos-autoplay-v4';
     const bgmSilenceFloor = 0.001;
     if (!section || !showcase || !frame || !video || !sourceElement || !prompt) return;
 
@@ -30,8 +30,6 @@
     let previewTimeout = 0;
     let pointerInside = false;
     let previewStarting = false;
-    let bgmWasPlaying = false;
-    let bgmReturnVolume = 0;
     let bgmFadeFrame = 0;
     let bgmFadeToken = 0;
     let previewToken = 0;
@@ -49,10 +47,6 @@
 
     const isParisActive = () => !section.hidden && section.classList.contains('is-active');
 
-    const getPreferredBgmVolume = () => {
-      const sliderVolume = Number(volumeRange?.value);
-      return Number.isFinite(sliderVolume) ? Math.max(0, Math.min(1, sliderVolume)) : (bgm?.volume ?? 0);
-    };
     const bgmIsWanted = () => {
       try { return window.localStorage.getItem(playPreferenceKey) !== 'off'; }
       catch { return true; }
@@ -133,10 +127,6 @@
       if (token !== previewToken) return;
       if (!isParisActive() || !pointerInside || cinemaOpen) return stopPreview();
       previewStarting = false;
-      if (bgmWasPlaying && bgm) {
-        bgm.dataset.portfolioPaused = 'true';
-        bgm.pause();
-      }
       video.muted = false;
       video.volume = .82;
       video.currentTime = projects[activeProject]?.previewUrl ? 0 : video.currentTime;
@@ -155,10 +145,6 @@
           paintPrompt(false);
           document.body.classList.remove('paris-cinema-active');
           previewStarting = false;
-          if (bgm) delete bgm.dataset.portfolioPaused;
-          if (bgmWasPlaying && bgmIsWanted()) resumeBgm(bgmReturnVolume, 420);
-          else if (bgm) bgm.volume = bgmReturnVolume;
-          bgmWasPlaying = false;
         });
       });
     };
@@ -168,14 +154,9 @@
       const token = ++previewToken;
       document.body.classList.add('paris-cinema-active');
       paintPrompt(false);
-      bgmWasPlaying = bgmIsPlaying() && bgmIsWanted();
-      bgmReturnVolume = getPreferredBgmVolume();
-      if (bgmWasPlaying) fadeBgmVolume(bgmSilenceFloor, 360, () => beginVideoPlayback(token));
-      else beginVideoPlayback(token);
+      beginVideoPlayback(token);
     };
-    const stopPreview = ({ preserveCinemaAudio = false } = {}) => {
-      const hadPreview = !video.paused || previewStarting;
-      const hadBgmTransition = bgmFadeFrame !== 0;
+    const stopPreview = () => {
       previewToken += 1;
       clearPreviewTimer();
       previewStarting = false;
@@ -184,20 +165,6 @@
       if (!video.paused) video.pause();
       video.muted = true;
       paintPrompt(false);
-      if (preserveCinemaAudio || cinemaOpen) {
-        bgmWasPlaying = false;
-        if (bgm) delete bgm.dataset.portfolioPaused;
-        return;
-      }
-      const shouldRestore = bgmWasPlaying && bgmIsWanted();
-      const returnVolume = bgmReturnVolume;
-      bgmWasPlaying = false;
-      if (bgm) delete bgm.dataset.portfolioPaused;
-      if (shouldRestore) resumeBgm(returnVolume, hadPreview ? 520 : 360);
-      else if (bgm) {
-        if (hadBgmTransition) cancelBgmFade();
-        bgm.volume = returnVolume;
-      }
     };
 
     const toast = document.createElement('div');
@@ -234,15 +201,11 @@
         return;
       }
       lastFrameFocus = document.activeElement;
-      cinemaShouldResumeBgm = bgmIsWanted() && (bgmWasPlaying || bgmIsPlaying());
-      cinemaReturnVolume = bgmWasPlaying ? bgmReturnVolume : getPreferredBgmVolume();
+      cinemaShouldResumeBgm = bgmIsWanted() && bgmIsPlaying();
+      cinemaReturnVolume = bgm?.volume ?? .42;
       cinemaOpen = true;
-      stopPreview({ preserveCinemaAudio: true });
+      stopPreview();
       const showPlayer = () => {
-        if (bgm) {
-          bgm.dataset.portfolioPaused = 'true';
-          bgm.pause();
-        }
         const iframe = document.createElement('iframe');
         const playerUrl = new URL(youtube.embedUrl);
         playerUrl.searchParams.set('autoplay', '1');
@@ -275,7 +238,6 @@
       cinemaPlayer.classList.remove('is-vertical');
       cinemaFallback.removeAttribute('href');
       document.body.classList.remove('paris-theater-open');
-      if (bgm) delete bgm.dataset.portfolioPaused;
       if (cinemaShouldResumeBgm && bgmIsWanted()) resumeBgm(cinemaReturnVolume, 560);
       else if (bgm) {
         cancelBgmFade();
@@ -308,7 +270,6 @@
       openCinema();
     });
     volumeRange?.addEventListener('input', () => {
-      if (bgmWasPlaying) bgmReturnVolume = Number(volumeRange.value) || 0;
       if (cinemaOpen && cinemaShouldResumeBgm) cinemaReturnVolume = Number(volumeRange.value) || 0;
     });
 

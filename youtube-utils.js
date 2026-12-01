@@ -18,7 +18,7 @@
       return {
         id,
         isShort: parts[0] === 'shorts',
-        embedUrl: `https://www.youtube.com/embed/${id}?rel=0`
+        embedUrl: `https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1`
       };
     } catch { return null; }
   };

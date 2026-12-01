@@ -25,7 +25,8 @@
     try { localStorage.setItem(key, value); } catch { /* Storage may be disabled. */ }
   };
 
-  const playPreferenceKey = 'sdj-bgm-cosmos-autoplay-v3';
+  const playPreferenceKey = 'sdj-bgm-cosmos-autoplay-v4';
+  const userMuteKey = 'sdj-bgm-user-muted-v2';
   // Start each visit at a random track, then continue forward through the playlist and wrap.
   let trackIndex = Math.floor(Math.random() * tracks.length);
   let lastVolume = Number(readStorage('sdj-mp4-volume', '.42'));
@@ -34,15 +35,12 @@
   let lastAudibleVolume = Number(readStorage('sdj-mp4-audible-volume', String(lastVolume > 0 ? lastVolume : .42)));
   if (!Number.isFinite(lastAudibleVolume) || lastAudibleVolume <= 0) lastAudibleVolume = .42;
   lastAudibleVolume = Math.max(.01, Math.min(1, lastAudibleVolume));
-  let userMuted = readStorage('sdj-bgm-user-muted', 'off') === 'on' || lastVolume === 0;
+  // Ignore the legacy flag: older builds also set it after slider/autoplay events.
+  let userMuted = readStorage(userMuteKey, 'off') === 'on';
   let wantsPlay = readStorage(playPreferenceKey, 'on') === 'on';
   if (userMuted) wantsPlay = false;
-  let mediaHolds = 0;
-  let shouldResumeAfterMedia = false;
-  let userChangedDuringMedia = false;
   let cosmosPlaybackRequested = false;
   let playRequested = false;
-  let mutedPrimeStarted = false;
   let autoplayBlocked = false;
   let audioUnavailable = false;
   let failedTrackAttempts = 0;
@@ -54,9 +52,7 @@
     if (soundButton) {
       soundButton.textContent = playing
         ? 'SOUND ON'
-        : (mediaHolds || audio.dataset.portfolioPaused === 'true') && wantsPlay
-          ? 'SOUND PAUSED'
-          : !cosmosPlaybackRequested
+        : !cosmosPlaybackRequested
             ? (wantsPlay ? 'SOUND READY' : 'SOUND OFF')
             : audioUnavailable
               ? 'AUDIO UNAVAILABLE'
@@ -95,7 +91,6 @@
 
   const play = async () => {
     if (userMuted || !wantsPlay) {
-      audio.muted = userMuted;
       paint();
       return false;
     }
@@ -127,9 +122,6 @@
       detachAutoplayUnlock();
       cosmosPlaybackRequested = true;
       audio.muted = false;
-      if (mutedPrimeStarted && !audio.paused && !audio.ended) {
-        try { audio.currentTime = 0; } catch { /* Wait for metadata if necessary. */ }
-      }
       if (audio.paused || audio.ended || audio.muted) play();
     };
     document.addEventListener('click', unlockAutoplay, true);
@@ -141,8 +133,7 @@
   };
   const setUserMuted = (muted) => {
     userMuted = Boolean(muted);
-    if (mediaHolds > 0) userChangedDuringMedia = true;
-    writeStorage('sdj-bgm-user-muted', userMuted ? 'on' : 'off');
+    writeStorage(userMuteKey, userMuted ? 'on' : 'off');
     if (userMuted) {
       wantsPlay = false;
       playRequested = false;
@@ -170,15 +161,8 @@
   const startWithCosmos = async () => {
     cosmosPlaybackRequested = true;
     if (!wantsPlay || userMuted) {
-      audio.pause();
-      audio.muted = userMuted;
       paint();
       return false;
-    }
-    if (mutedPrimeStarted && !audio.paused && !audio.ended) {
-      try { audio.currentTime = 0; } catch { /* Wait for metadata if the browser is still loading. */ }
-      audio.muted = false;
-      return play();
     }
     audio.muted = false;
     if (!audio.paused && !audio.ended) {
@@ -188,76 +172,17 @@
     return play();
   };
 
-  const pauseForMedia = () => {
-    mediaHolds += 1;
-    if (mediaHolds !== 1) return;
-    shouldResumeAfterMedia = !audio.paused && !audio.ended;
-    userChangedDuringMedia = false;
-    if (shouldResumeAfterMedia) audio.pause();
-    paint();
-  };
-
-  const resumeFromMedia = () => {
-    mediaHolds = Math.max(0, mediaHolds - 1);
-    if (mediaHolds !== 0) return;
-    const shouldResume = shouldResumeAfterMedia && !userChangedDuringMedia && wantsPlay;
-    shouldResumeAfterMedia = false;
-    userChangedDuringMedia = false;
-    if (shouldResume) play();
-    else paint();
-  };
-
-  window.siteBgm = { pauseForMedia, resumeFromMedia, startWithCosmos };
+  window.siteBgm = { startWithCosmos };
   audio.volume = lastVolume;
   loadTrack(trackIndex);
 
-  // Warm the track silently while HELLO is on screen. Muted autoplay is
-  // normally allowed by browsers; unmute and restart it at the cosmos cue.
-  if (wantsPlay) {
-    audio.muted = true;
-    playRequested = true;
-    audio.play().then(() => {
-      mutedPrimeStarted = true;
-      paint();
-    }).catch((error) => {
-      console.warn('[BGM] Silent autoplay preparation failed:', error?.name || 'UnknownError', error?.message || '');
-      audio.muted = false;
-      playRequested = false;
-      autoplayBlocked = error?.name === 'NotAllowedError';
-      if (autoplayBlocked && wantsPlay && !userMuted) attachAutoplayUnlock();
-      paint();
-    });
-  }
-
   soundButton?.addEventListener('click', async () => {
-    userChangedDuringMedia = mediaHolds > 0;
-    if (audio.paused && audio.dataset.portfolioPaused === 'true' && wantsPlay) {
-      wantsPlay = false;
-      playRequested = false;
-      writeStorage(playPreferenceKey, 'off');
-      paint();
-      return;
-    }
-    if (userMuted || audio.paused || audio.ended || audio.muted || !wantsPlay) {
-      userMuted = false;
-      writeStorage('sdj-bgm-user-muted', 'off');
-      wantsPlay = true;
-      writeStorage(playPreferenceKey, 'on');
-      if (audio.volume === 0) {
-        audio.volume = lastAudibleVolume;
-        lastVolume = lastAudibleVolume;
-        writeStorage('sdj-mp4-volume', String(lastVolume));
-      }
-      audio.muted = false;
-      cosmosPlaybackRequested = true;
-      await play();
-    } else {
-      wantsPlay = false;
-      playRequested = false;
-      writeStorage(playPreferenceKey, 'off');
-      audio.pause();
-      paint();
-    }
+    if (userMuted || (!audio.paused && !audio.ended)) return paint();
+    wantsPlay = true;
+    writeStorage(playPreferenceKey, 'on');
+    audio.muted = false;
+    cosmosPlaybackRequested = true;
+    await play();
   });
 
   volumeButton?.addEventListener('click', () => {
@@ -265,9 +190,7 @@
     const opening = volumeRange.hidden;
     volumeRange.hidden = !opening;
     volumeButton.setAttribute('aria-expanded', String(opening));
-    const temporaryPause = audio.dataset.portfolioPaused === 'true';
-    const shouldUnmute = userMuted || !wantsPlay || audio.muted || (audio.paused && !temporaryPause);
-    setUserMuted(!shouldUnmute);
+    setUserMuted(!userMuted);
     if (opening) volumeRange.focus();
   });
 
@@ -279,9 +202,6 @@
       lastAudibleVolume = lastVolume;
       writeStorage('sdj-mp4-audible-volume', String(lastAudibleVolume));
     }
-    if (lastVolume === 0) setUserMuted(true);
-    else if (userMuted) setUserMuted(false);
-    else if (cosmosPlaybackRequested) audio.muted = false;
     paint();
   });
 
@@ -293,9 +213,8 @@
 
   trackButtons.forEach((button) => button.addEventListener('click', async () => {
     const wasPlaying = !audio.paused && !audio.ended;
-    userChangedDuringMedia = mediaHolds > 0;
     loadTrack(Number(button.dataset.track) || 0);
-    if (wasPlaying || mediaHolds) {
+    if (wasPlaying) {
       wantsPlay = true;
       writeStorage(playPreferenceKey, 'on');
       await play();
@@ -322,21 +241,6 @@
   audio.addEventListener('play', paint);
   audio.addEventListener('pause', paint);
   audio.addEventListener('volumechange', paint);
-
-  document.addEventListener('play', (event) => {
-    if (event.target instanceof HTMLVideoElement
-      && event.target.dataset.bgmHoldEnabled === 'true'
-      && event.target.dataset.bgmHoldActive !== 'true') {
-      event.target.dataset.bgmHoldActive = 'true';
-      pauseForMedia();
-    }
-  }, true);
-  document.addEventListener('pause', (event) => {
-    if (event.target instanceof HTMLVideoElement && event.target.dataset.bgmHoldActive === 'true') {
-      delete event.target.dataset.bgmHoldActive;
-      resumeFromMedia();
-    }
-  }, true);
 
   document.addEventListener('pointerdown', (event) => {
     if (event.target.closest('.audio-dock')) return;
