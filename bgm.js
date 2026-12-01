@@ -176,13 +176,9 @@
   audio.volume = lastVolume;
   loadTrack(trackIndex);
 
-  soundButton?.addEventListener('click', async () => {
-    if (userMuted || (!audio.paused && !audio.ended)) return paint();
-    wantsPlay = true;
-    writeStorage(playPreferenceKey, 'on');
-    audio.muted = false;
-    cosmosPlaybackRequested = true;
-    await play();
+  soundButton?.addEventListener('click', () => {
+    const isPlaying = !audio.paused && !audio.ended && !audio.muted && audio.volume > 0;
+    setUserMuted(isPlaying && !userMuted);
   });
 
   volumeButton?.addEventListener('click', () => {
