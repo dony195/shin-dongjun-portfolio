@@ -29,10 +29,12 @@
     { id: 'afterimage', type: 'video', title: 'AFTERIMAGE', category: 'video', label: 'VIDEO · EXPERIMENT', segment: 21, source: defaultSource, description: '잔상과 화면의 움직임을 실험한 영상 작업입니다.', periodStart: '', periodEnd: '', tools: ['After Effects'], link: '' }
   ];
   const canonicalCategory = (value) => {
-    const normalized = String(value || '').trim().toLocaleLowerCase().replace(/\s+/g, ' ');
-    if (['2d-design', '2d design', '2d / detail', '2d/detail', '2d-detail'].includes(normalized)) return '2d-design';
-    if (['ai-film', 'ai film', 'aifilm'].includes(normalized)) return 'ai-film';
-    return ['video', 'projects'].includes(normalized) ? normalized : 'projects';
+    const normalized = String(value || '').trim().toUpperCase().replace(/\s+/g, ' ');
+    if (['2D-DESIGN', '2D DESIGN', '2D / DETAIL', '2D/DETAIL', '2D-DETAIL'].includes(normalized)) return '2d-design';
+    if (['AI-FILM', 'AI FILM', 'AIFILM'].includes(normalized)) return 'ai-film';
+    if (normalized === 'VIDEO') return 'video';
+    if (normalized === 'PROJECTS') return 'projects';
+    return 'projects';
   };
   const normalizeProject = (project, index) => ({
     id: String(project?.id || `project-${index}-${Date.now()}`),
@@ -600,10 +602,7 @@
     });
     stopPreviews();
     visibleCards = cards.filter((item) => filter === 'all'
-      || (filter === '2d-design' && item.project.category === '2d-design')
-      || (filter === 'video' && item.type === 'video')
-      || (filter === 'ai-film' && item.project.category === 'ai-film')
-      || (filter === 'projects' && item.project.category === 'projects'));
+      || canonicalCategory(item.project.category) === filter);
     cards.forEach((item) => { item.element.hidden = !visibleCards.includes(item); });
     activeIndex = 0;
     renderIndexButtons();
