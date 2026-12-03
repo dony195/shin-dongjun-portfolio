@@ -6,7 +6,7 @@
   const context = canvas?.getContext('2d', { alpha: true });
   if (!canvas || !stroke || !title || !context || reduceMotion.matches) return;
 
-  const colors = ['#FF4D00', '#FFB800', '#FFF2CC'];
+  const colors = ['#FF4D00', '#FFD54F', '#FFF2CC'];
   const particles = [];
   let frame = 0;
   let active = false;
@@ -91,7 +91,7 @@
     previousAt = now;
     const elapsed = now - startedAt;
 
-    if (elapsed <= 1100) {
+    if (elapsed <= 1300) {
       const rawOffset = Number.parseFloat(getComputedStyle(stroke).strokeDashoffset);
       const reveal = clamp(1 - (Number.isFinite(rawOffset) ? rawOffset : 5200) / 5200, 0, 1);
       const svg = stroke.ownerSVGElement;
@@ -99,12 +99,14 @@
       const pathBounds = stroke.getBBox();
       const canvasBounds = canvas.getBoundingClientRect();
       const endpointX = svgBounds.left + (pathBounds.x + pathBounds.width * reveal) * (svgBounds.width / 1000);
-      const endpointY = svgBounds.top + (pathBounds.y + pathBounds.height * .57) * (svgBounds.height / 150);
+      const penWave = Math.sin(reveal * Math.PI * 7) * pathBounds.height * .19
+        + Math.sin(reveal * Math.PI * 3.2) * pathBounds.height * .08;
+      const endpointY = svgBounds.top + (pathBounds.y + pathBounds.height * .56 + penWave) * (svgBounds.height / 180);
       emitSparks(endpointX - canvasBounds.left, endpointY - canvasBounds.top, reveal > 0 ? 12 : 7);
     }
 
     drawParticles(deltaSeconds);
-    if (elapsed < 1650 || particles.length) frame = window.requestAnimationFrame(animate);
+    if (elapsed < 2000 || particles.length) frame = window.requestAnimationFrame(animate);
     else {
       context.clearRect(0, 0, canvas.width, canvas.height);
       frame = 0;

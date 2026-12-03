@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Great+Vibes&family=Manrope:wght@300;400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="./bgm.js" defer></script>
@@ -18,6 +18,7 @@
   <script src="./youtube-utils.js" defer></script>
   <script src="./paris-switzerland.js" defer></script>
   <script src="./switzerland-archive.js" defer></script>
+  <script src="./hachi-page.js" defer></script>
   <script src="./cinema-effects.js" defer></script>
 </head>
 <body>
@@ -119,12 +120,12 @@
             <p class="scene-index">01 <span>NEW YORK</span></p>
             <div class="intro-page-layout">
               <div class="intro-page-title">
-                <h2 id="pageIntroTitle" aria-label="FRAME THE RHYTHM">
-                  <svg class="intro-title-svg" viewBox="0 0 1000 150" aria-hidden="true" focusable="false">
-                    <text class="intro-title-svg__stroke" x="500" y="104" text-anchor="middle" textLength="920" lengthAdjust="spacingAndGlyphs">FRAME THE RHYTHM</text>
-                    <text class="intro-title-svg__fill" x="500" y="104" text-anchor="middle" textLength="920" lengthAdjust="spacingAndGlyphs">FRAME THE RHYTHM</text>
+                <h2 id="pageIntroTitle" aria-label="Frame the Rhythm">
+                  <svg class="intro-title-svg" viewBox="0 0 1000 180" aria-hidden="true" focusable="false">
+                    <text class="intro-title-svg__stroke" x="500" y="128" text-anchor="middle">Frame the Rhythm</text>
+                    <text class="intro-title-svg__fill" x="500" y="128" text-anchor="middle">Frame the Rhythm</text>
                   </svg>
-                  <span class="visually-hidden">FRAME THE RHYTHM</span>
+                  <span class="visually-hidden">Frame the Rhythm</span>
                 </h2>
                 <canvas class="intro-title-canvas" aria-hidden="true"></canvas>
               </div>
@@ -141,8 +142,19 @@
                 <title id="profilePortraitTitle">신동준 프로필 초상화</title>
                 <defs>
                   <clipPath id="profilePortraitClip" clipPathUnits="userSpaceOnUse">
-                    <path d="M478 18 C560 4 650 27 724 57 L782 94 L835 83 L891 126 C934 157 944 215 958 268 L978 321 L949 376 C979 432 939 482 960 540 L932 597 C950 653 916 702 887 747 L858 800 L807 837 L767 890 C721 922 674 928 620 965 L559 936 C501 962 449 929 394 944 L335 913 L274 902 L229 861 C176 840 137 794 111 751 L78 696 L65 636 L39 580 L58 520 C31 464 57 412 45 354 L70 300 C56 242 86 193 113 150 L162 114 L207 78 L268 66 C330 37 397 9 478 18 Z"/>
+                    <path d="M520 18 C694 7 859 90 930 244 C1011 421 945 636 827 810 C720 967 520 1022 327 954 C150 892 44 733 42 547 C40 379 105 220 246 105 C324 42 418 20 520 18 Z"/>
                   </clipPath>
+                  <linearGradient id="profileMirrorGlass" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#fff" stop-opacity=".28"/>
+                    <stop offset=".48" stop-color="#dceaff" stop-opacity=".08"/>
+                    <stop offset="1" stop-color="#fff" stop-opacity=".2"/>
+                  </linearGradient>
+                  <linearGradient id="profileMirrorSheen" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+                    <stop offset=".36" stop-color="#fff" stop-opacity=".2"/>
+                    <stop offset=".52" stop-color="#fff" stop-opacity=".03"/>
+                    <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                  </linearGradient>
                   <linearGradient id="profilePortraitBottomFade" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0.62" stop-color="#fff"/>
                     <stop offset="0.78" stop-color="#fff" stop-opacity=".92"/>
@@ -152,8 +164,9 @@
                     <rect width="1000" height="1000" fill="url(#profilePortraitBottomFade)"/>
                   </mask>
                 </defs>
-                <path class="profile-portrait__backdrop" d="M478 18 C560 4 650 27 724 57 L782 94 L835 83 L891 126 C934 157 944 215 958 268 L978 321 L949 376 C979 432 939 482 960 540 L932 597 C950 653 916 702 887 747 L858 800 L807 837 L767 890 C721 922 674 928 620 965 L559 936 C501 962 449 929 394 944 L335 913 L274 902 L229 861 C176 840 137 794 111 751 L78 696 L65 636 L39 580 L58 520 C31 464 57 412 45 354 L70 300 C56 242 86 193 113 150 L162 114 L207 78 L268 66 C330 37 397 9 478 18 Z"/>
+                <path class="profile-portrait__backdrop" d="M520 18 C694 7 859 90 930 244 C1011 421 945 636 827 810 C720 967 520 1022 327 954 C150 892 44 733 42 547 C40 379 105 220 246 105 C324 42 418 20 520 18 Z"/>
                 <image href="./assets/profile-cutout.png" x="0" y="0" width="1000" height="1000" preserveAspectRatio="xMidYMid meet" clip-path="url(#profilePortraitClip)" mask="url(#profilePortraitFade)"/>
+                <path class="profile-portrait__reflection" d="M520 18 C694 7 859 90 930 244 C1011 421 945 636 827 810 C720 967 520 1022 327 954 C150 892 44 733 42 547 C40 379 105 220 246 105 C324 42 418 20 520 18 Z" clip-path="url(#profilePortraitClip)"/>
               </svg>
             </figure>
             <div class="profile-page-layout">
@@ -254,10 +267,13 @@
             <div class="hachi-page-layout">
               <div class="hachi-specimen" data-active-phase="0" role="group" aria-label="HACHI 브랜드 프로젝트 이미지와 설명">
                 <img class="hachi-logo-image" src="./assets/hachi.png" alt="HACHI 브랜드 로고와 무한을 뜻하는 기호">
-                <img class="hachi-product-image" src="./assets/hachi-product-page.svg" alt="HACHI 제품 상세페이지 디자인 시안" loading="lazy">
+                <div class="hachi-product-viewer" id="hachiProductViewer" aria-label="HACHI 상세페이지 스크롤 뷰어">
+                  <div class="hachi-product-viewer__bar"><span>HACHI / PRODUCT PAGE</span><small>SCROLL TO EXPLORE</small></div>
+                  <img class="hachi-product-image" id="hachiProductPageImage" src="./assets/hachi-product-page.svg" alt="HACHI 제품 상세페이지" loading="lazy">
+                </div>
                 <div class="hachi-planning-note" aria-live="polite">
                   <span>PLANNING NOTE</span>
-                  <p>브랜드 로고와 의류 사입, 제품 상세페이지까지 준비한 과정을 정리했습니다.</p>
+                  <p>쿠팡에서 공산품 판매를 시작한 뒤, 의류 브랜드 운영을 꿈꿨습니다. 브랜드 이름과 로고를 만들고 동대문에서 직접 사입했으며, 친구를 모델로 촬영하고 상세페이지를 제작해 판매를 준비했습니다. 하지만 미적 감각과 디자인 역량이 부족하다고 느껴 디자인을 배우기 시작했습니다.</p>
                 </div>
                 <span class="hachi-specimen-shadow" aria-hidden="true"></span>
               </div>
@@ -279,7 +295,7 @@
               <div class="contact-page-heading">
                 <p class="scene-kicker">STUDIO / CONTACT</p>
                 <h2 id="pageContactTitle">CONTACT</h2>
-                <p>영상 편집, 모션 그래픽, 브랜드 디자인 협업 및 새로운 제안을 기다립니다.</p>
+                <p>앞으로의 이야기를<br>함께 써내려가고 싶습니다.</p>
               </div>
               <div class="contact-details">
                 <a href="tel:01028377994"><span>PHONE</span><strong>010-2837-7994</strong></a>

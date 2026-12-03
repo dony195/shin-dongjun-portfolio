@@ -1525,6 +1525,13 @@
     saveParisTracks,
     uploadParisPreview
   });
+  window.PortfolioArchiveData = Object.freeze({
+    getProjects: () => projects.map((project) => ({ ...project, tools: [...(project.tools || [])] })),
+    resolveMedia: async (projectId) => {
+      const project = projects.find((item) => String(item.id) === String(projectId));
+      return project ? sourceFor(project) : '';
+    }
+  });
   if (supabaseClient) {
     supabaseClient.channel('portfolio-paris-tracks-live')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'paris_tracks' }, () => {
