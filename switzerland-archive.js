@@ -56,6 +56,15 @@
     shortformUrl: String(project?.shortformUrl || project?.shortform_url || ''),
     longformUrl: String(project?.longformUrl || project?.longform_url || ''),
     siteUrl: String(project?.siteUrl || project?.site_url || ''),
+    longformThumb: String(project?.longformThumb || project?.longform_thumb || ''),
+    longformThumbPath: String(project?.longformThumbPath || project?.longform_thumb_path || ''),
+    shortformThumb: String(project?.shortformThumb || project?.shortform_thumb || ''),
+    shortformThumbPath: String(project?.shortformThumbPath || project?.shortform_thumb_path || ''),
+    pdfThumb: String(project?.pdfThumb || project?.pdf_thumb || ''),
+    pdfThumbPath: String(project?.pdfThumbPath || project?.pdf_thumb_path || ''),
+    pdfStoragePath: String(project?.pdfStoragePath || project?.pdf_storage_path || ''),
+    siteThumb: String(project?.siteThumb || project?.site_thumb || ''),
+    siteThumbPath: String(project?.siteThumbPath || project?.site_thumb_path || ''),
     storagePath: String(project?.storagePath || project?.storage_path || ''),
     mediaKey: String(project?.mediaKey || ''),
     mediaName: String(project?.mediaName || ''),
@@ -152,6 +161,11 @@
   let modalVideo = null;
   let modalCloseTimer = 0;
   let editorObjectUrl = '';
+  const projectPreviewUrls = new Set();
+  const clearProjectPreviewUrls = () => {
+    projectPreviewUrls.forEach((url) => URL.revokeObjectURL(url));
+    projectPreviewUrls.clear();
+  };
   let lightboxReturnFocus = null;
   let lightboxCloseTimer = 0;
 
@@ -237,7 +251,16 @@
     pdfUrl: row.pdf_url || '',
     shortformUrl: row.shortform_url || '',
     longformUrl: row.longform_url || '',
-    siteUrl: row.site_url || ''
+    siteUrl: row.site_url || '',
+    longformThumb: row.longform_thumb || '',
+    longformThumbPath: row.longform_thumb_path || '',
+    shortformThumb: row.shortform_thumb || '',
+    shortformThumbPath: row.shortform_thumb_path || '',
+    pdfThumb: row.pdf_thumb || '',
+    pdfThumbPath: row.pdf_thumb_path || '',
+    pdfStoragePath: row.pdf_storage_path || '',
+    siteThumb: row.site_thumb || '',
+    siteThumbPath: row.site_thumb_path || ''
   }, index);
   const toDatabase = (project, index) => ({
     id: project.id,
@@ -253,10 +276,19 @@
     contribution: project.contribution,
     link: project.link,
     source: project.source,
-    pdf_url: project.type === 'pdf' ? project.source || project.pdfUrl || '' : project.pdfUrl || '',
+    pdf_url: project.pdfUrl || (project.type === 'pdf' ? project.source || '' : ''),
     shortform_url: project.shortformUrl || '',
     longform_url: project.longformUrl || '',
     site_url: project.siteUrl || '',
+    longform_thumb: project.longformThumb || null,
+    longform_thumb_path: project.longformThumbPath || null,
+    shortform_thumb: project.shortformThumb || null,
+    shortform_thumb_path: project.shortformThumbPath || null,
+    pdf_thumb: project.pdfThumb || null,
+    pdf_thumb_path: project.pdfThumbPath || null,
+    pdf_storage_path: project.pdfStoragePath || null,
+    site_thumb: project.siteThumb || null,
+    site_thumb_path: project.siteThumbPath || null,
     storage_path: project.storagePath || '',
     alt: project.alt,
     segment: project.segment,
@@ -264,10 +296,10 @@
     updated_at: new Date().toISOString()
   });
   const safeFilePart = (value) => value.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(-90) || 'media';
-  const uploadAsset = async (file, projectId) => {
+  const uploadAsset = async (file, projectId, scope = 'media') => {
     if (!supabaseClient || !isAdminUser) throw new Error('Supabase 관리자 로그인이 필요합니다.');
     const nonce = window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    const path = `projects/${safeFilePart(projectId)}/${nonce}-${safeFilePart(file.name)}`;
+    const path = `projects/${safeFilePart(projectId)}/${safeFilePart(scope)}-${nonce}-${safeFilePart(file.name)}`;
     const { error } = await supabaseClient.storage.from(STORAGE_BUCKET).upload(path, file, {
       cacheControl: '3600',
       upsert: false,
@@ -292,6 +324,17 @@
     const asset = await uploadAsset(upload, project.id);
     return normalizeProject({ ...project, ...asset, ...(upload.type === 'application/pdf' ? { type: 'pdf', pdfUrl: asset.source } : {}), mediaKey: '' });
   };
+  const projectThumbnail = (project) => canonicalCategory(project?.category) === 'projects'
+    ? project.longformThumb || project.shortformThumb || project.pdfThumb || project.siteThumb || ''
+    : '';
+  const projectStoragePaths = (project) => [...new Set([
+    project?.storagePath,
+    project?.longformThumbPath,
+    project?.shortformThumbPath,
+    project?.pdfThumbPath,
+    project?.pdfStoragePath,
+    project?.siteThumbPath
+  ].filter(Boolean))];
   const writeProjects = async (items) => {
     if (!supabaseClient || !isAdminUser) throw new Error('Supabase 관리자 로그인이 필요합니다.');
     const { error } = await supabaseClient.from('projects').upsert(items.map(toDatabase), { onConflict: 'id' });
@@ -446,7 +489,22 @@
     visual.className = 'swiss-project__visual';
     let video = null;
     let sourceNode = null;
-    if (project.type === 'video') {
+    const representativeThumb = projectThumbnail(project);
+    if (representativeThumb || project.type === 'image') {
+      const image = document.createElement('img');
+      image.className = 'swiss-project__image';
+      image.alt = project.alt || project.title;
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      image.addEventListener('load', () => {
+        const isLongImage = image.naturalWidth > 0 && image.naturalHeight / image.naturalWidth >= 1.8;
+        image.classList.toggle('is-long-image', isLongImage);
+        card.classList.toggle('is-long-image', isLongImage);
+      });
+      visual.append(image);
+      if (representativeThumb) image.src = representativeThumb;
+      else sourceFor(project).then((source) => { if (source && image.isConnected) image.src = source; });
+    } else if (project.type === 'video') {
       video = document.createElement('video');
       video.muted = true;
       video.loop = true;
@@ -465,26 +523,13 @@
       documentCard.setAttribute('aria-hidden', 'true');
       documentCard.innerHTML = '<span class="swiss-project__document-mark">PDF</span><span class="swiss-project__document-lines"><i></i><i></i><i></i></span>';
       visual.append(documentCard);
-    } else {
-      const image = document.createElement('img');
-      image.className = 'swiss-project__image';
-      image.alt = project.alt || project.title;
-      image.loading = 'lazy';
-      image.decoding = 'async';
-      image.addEventListener('load', () => {
-        const isLongImage = image.naturalWidth > 0 && image.naturalHeight / image.naturalWidth >= 1.8;
-        image.classList.toggle('is-long-image', isLongImage);
-        card.classList.toggle('is-long-image', isLongImage);
-      });
-      visual.append(image);
-      sourceFor(project).then((source) => { if (source && image.isConnected) image.src = source; });
     }
     const number = document.createElement('span');
     number.className = 'swiss-project__number';
     number.textContent = `${pad(originalIndex + 1)} / ${pad(projects.length)}`;
     const play = document.createElement('span');
     play.className = 'swiss-project__play';
-    play.textContent = project.type === 'video' ? 'PREVIEW' : project.type === 'pdf' ? 'OPEN PDF' : '2D POSTER';
+    play.textContent = representativeThumb ? 'VIEW PROJECT' : project.type === 'video' ? 'PREVIEW' : project.type === 'pdf' ? 'OPEN PDF' : '2D POSTER';
     const information = document.createElement('span');
     information.className = 'swiss-project__info';
     const title = document.createElement('span');
@@ -497,7 +542,7 @@
     media.append(visual, number, play);
     card.append(media, information);
     card.setAttribute('aria-label', `${pad(originalIndex + 1)} ${project.title}, ${project.type === 'image' ? '2D image' : project.type === 'pdf' ? 'PDF document' : 'video'}, ${categoryName(project.category)}`);
-    const item = { element: card, video, sourceNode, project, type: project.type, originalIndex, previewRequested: false };
+    const item = { element: card, video, sourceNode, project, type: representativeThumb ? 'image' : project.type, originalIndex, previewRequested: false };
     card.addEventListener('mouseenter', () => previewCard(item));
     card.addEventListener('mouseleave', () => {
       item.previewRequested = false;
@@ -631,6 +676,7 @@
     closeLightbox(false);
     if (modalVideo && !modalVideo.paused) modalVideo.pause();
     modalVideo = null;
+    clearProjectPreviewUrls();
     if (editorObjectUrl) URL.revokeObjectURL(editorObjectUrl);
     editorObjectUrl = '';
     modal.classList.remove('is-open');
@@ -650,6 +696,7 @@
   const openDetails = async (project, focusTarget) => {
     closeLightbox(false);
     stopPreviews();
+    clearProjectPreviewUrls();
     modal.dataset.projectId = project.id;
     modalContent.replaceChildren();
     const layout = document.createElement('div');
@@ -659,6 +706,7 @@
     const media = document.createElement('div');
     media.className = 'archive-detail-media';
     const isSingleVideoCategory = canonicalCategory(project.category) === 'video';
+    const isProjectsCategory = canonicalCategory(project.category) === 'projects';
     let imageHint = null;
     let pdfLink = null;
     let activeViewerKey = 'main';
@@ -725,7 +773,7 @@
     copy.append(header, specBox, descriptionBlock, toolsBlock);
     const linkUrl = safeExternalUrl(project.link);
     const youtubeLink = window.PortfolioYouTube?.parse(project.link) || null;
-    if (linkUrl && !youtubeLink) {
+    if (linkUrl && !youtubeLink && !isProjectsCategory) {
       const link = document.createElement('a');
       link.className = 'archive-detail-link';
       link.href = linkUrl;
@@ -750,6 +798,12 @@
       ['website', '04. 웹사이트', project.siteUrl]
     ].map(([key, label, value]) => ({ key, label, url: safeExternalUrl(value), youtube: window.PortfolioYouTube?.parse(value) || null }))
       .filter((item) => item.url);
+    const projectOutputItems = [
+      { key: 'longform', label: 'LONGFORM', action: 'WATCH ↗', thumb: project.longformThumb, url: safeExternalUrl(project.longformUrl), youtube: window.PortfolioYouTube?.parse(project.longformUrl) },
+      { key: 'shortform', label: 'SHORTFORM', action: 'WATCH ↗', thumb: project.shortformThumb, url: safeExternalUrl(project.shortformUrl), youtube: window.PortfolioYouTube?.parse(project.shortformUrl) },
+      { key: 'pdf', label: 'PPT / PDF', action: 'OPEN PDF ↗', thumb: project.pdfThumb, url: safeExternalUrl(project.pdfUrl || (project.type === 'pdf' ? project.source : '')) },
+      { key: 'website', label: 'WEBSITE', action: 'VISIT SITE ↗', thumb: project.siteThumb, url: safeExternalUrl(project.siteUrl) }
+    ].filter((item) => item.thumb);
     const createYouTubeThumbnailCard = (item) => {
       const frame = document.createElement('div');
       frame.className = 'archive-detail-youtube-frame';
@@ -799,7 +853,39 @@
       return frame;
     };
     let directYoutubeItem = null;
-    if (isSingleVideoCategory) {
+    if (isProjectsCategory && projectOutputItems.length) {
+      const grid = document.createElement('div');
+      grid.className = 'archive-project-output-grid';
+      grid.dataset.count = String(projectOutputItems.length);
+      projectOutputItems.forEach((item) => {
+        const card = item.url ? document.createElement('a') : document.createElement('div');
+        card.className = 'archive-project-output-card';
+        if (item.url) {
+          card.href = item.youtube?.watchUrl || item.url;
+          card.target = '_blank';
+          card.rel = 'noopener noreferrer';
+          card.setAttribute('aria-label', `${item.label} · ${item.action}`);
+        } else {
+          card.classList.add('is-unavailable');
+          card.setAttribute('aria-label', `${item.label} 링크가 등록되지 않았습니다.`);
+        }
+        const image = document.createElement('img');
+        image.className = 'archive-project-output-card__image';
+        image.src = item.thumb;
+        image.alt = `${project.title} ${item.label} 미리보기`;
+        image.loading = 'eager';
+        image.decoding = 'async';
+        const badge = document.createElement('span');
+        badge.className = 'archive-project-output-card__badge';
+        badge.textContent = item.label;
+        const action = document.createElement('span');
+        action.className = 'archive-project-output-card__action';
+        action.textContent = item.url ? item.action : 'LINK NOT SET';
+        card.append(image, badge, action);
+        grid.append(card);
+      });
+      mediaColumn.append(grid);
+    } else if (isSingleVideoCategory) {
       const firstYoutube = supplemental.find((item) => item.youtube);
       if (firstYoutube) {
         directYoutubeItem = firstYoutube;
@@ -860,7 +946,9 @@
     modalContent.append(layout);
     showModal(focusTarget);
     requestAnimationFrame(() => contribution.classList.add('is-visible'));
-    if (directYoutubeItem) {
+    if (isProjectsCategory && projectOutputItems.length) {
+      // PROJECTS category renders its registered outcome thumbnails as a dedicated grid.
+    } else if (directYoutubeItem) {
       // VIDEO projects use the linked YouTube thumbnail card as their main view, without tabs.
     } else if (project.type === 'pdf') {
       const source = safeExternalUrl(project.pdfUrl || project.source);
@@ -922,6 +1010,7 @@
   const renderEditor = (existing = null) => {
     if (modalVideo && !modalVideo.paused) modalVideo.pause();
     modalVideo = null;
+    clearProjectPreviewUrls();
     modalContent.replaceChildren();
     const form = document.createElement('form');
     form.className = 'archive-editor-form';
@@ -954,6 +1043,8 @@
     const fileInput = document.createElement('input'); fileInput.type = 'file'; fileInput.accept = 'image/*,video/*,.pdf,application/pdf';
     const fileLabel = field('미디어 파일 업로드', 'mediaFile', fileInput, '이미지·영상·PDF를 Supabase Storage에 업로드합니다.');
     const mediaPreview = document.createElement('div'); mediaPreview.className = 'archive-editor-preview';
+    const typeField = field('MEDIA TYPE', 'type', typeInput);
+    const sourceField = field('MEDIA PATH', 'source', sourceInput);
     const uploadName = document.createElement('span'); uploadName.className = 'archive-editor-upload-name'; uploadName.textContent = existing?.mediaName || '';
     fileLabel.append(uploadName);
     const periodStart = document.createElement('input'); periodStart.type = 'date'; periodStart.value = existing?.periodStart || '';
@@ -987,13 +1078,85 @@
     const shortformInput = document.createElement('input'); shortformInput.type = 'url'; shortformInput.placeholder = 'https://youtube.com/shorts/...'; shortformInput.value = existing?.shortformUrl || '';
     const longformInput = document.createElement('input'); longformInput.type = 'url'; longformInput.placeholder = 'https://youtube.com/watch?...'; longformInput.value = existing?.longformUrl || '';
     const siteInput = document.createElement('input'); siteInput.type = 'url'; siteInput.placeholder = 'https://'; siteInput.value = existing?.siteUrl || '';
+    const projectOutputs = document.createElement('section');
+    projectOutputs.className = 'archive-project-output-editor';
+    projectOutputs.setAttribute('aria-label', 'PROJECTS 결과물 등록');
+    const projectOutputStates = [];
+    const projectOutputDefinitions = [
+      { key: 'longform', title: '01. 롱폼 영상 · LONGFORM', thumbKey: 'longformThumb', thumbPathKey: 'longformThumbPath', urlKey: 'longformUrl', urlLabel: 'YOUTUBE URL' },
+      { key: 'shortform', title: '02. 숏폼 영상 · SHORTFORM', thumbKey: 'shortformThumb', thumbPathKey: 'shortformThumbPath', urlKey: 'shortformUrl', urlLabel: 'YOUTUBE URL' },
+      { key: 'pdf', title: '03. 기획서 PPT · PDF', thumbKey: 'pdfThumb', thumbPathKey: 'pdfThumbPath', pdfPathKey: 'pdfStoragePath', pdfUrlKey: 'pdfUrl' },
+      { key: 'website', title: '04. 홈페이지 · WEBSITE', thumbKey: 'siteThumb', thumbPathKey: 'siteThumbPath', urlKey: 'siteUrl', urlLabel: 'WEBSITE URL' }
+    ];
+    projectOutputDefinitions.forEach((definition) => {
+      const block = document.createElement('fieldset');
+      block.className = 'archive-project-output-editor__block';
+      const legend = document.createElement('legend'); legend.textContent = definition.title;
+      const thumbInput = document.createElement('input'); thumbInput.type = 'file'; thumbInput.accept = 'image/*';
+      const thumbField = field('THUMBNAIL IMAGE', `${definition.key}Thumbnail`, thumbInput, '이미지 파일을 선택하면 Supabase Storage에 업로드됩니다.');
+      const thumbPreview = document.createElement('div'); thumbPreview.className = 'archive-project-output-editor__preview';
+      const thumbName = document.createElement('small'); thumbName.className = 'archive-project-output-editor__filename';
+      let selectedThumb = null;
+      let previewUrl = '';
+      const renderThumbPreview = (url) => {
+        thumbPreview.replaceChildren();
+        if (!url) { thumbPreview.textContent = '썸네일 미리보기'; return; }
+        const previewImage = document.createElement('img'); previewImage.src = url; previewImage.alt = `${definition.title} 썸네일 미리보기`; thumbPreview.append(previewImage);
+      };
+      renderThumbPreview(existing?.[definition.thumbKey] || '');
+      thumbInput.addEventListener('change', () => {
+        selectedThumb = thumbInput.files?.[0] || null;
+        if (previewUrl) { URL.revokeObjectURL(previewUrl); projectPreviewUrls.delete(previewUrl); }
+        previewUrl = selectedThumb ? URL.createObjectURL(selectedThumb) : '';
+        if (previewUrl) projectPreviewUrls.add(previewUrl);
+        thumbName.textContent = selectedThumb?.name || '';
+        renderThumbPreview(previewUrl || existing?.[definition.thumbKey] || '');
+      });
+      block.append(legend, thumbField, thumbPreview, thumbName);
+      if (definition.urlKey) {
+        const outputUrlInput = document.createElement('input');
+        outputUrlInput.type = 'url';
+        outputUrlInput.placeholder = definition.key === 'website' ? 'https://' : 'https://youtube.com/watch?...';
+        outputUrlInput.value = existing?.[definition.urlKey] || '';
+        block.append(field(definition.urlLabel, `${definition.key}Url`, outputUrlInput));
+        projectOutputStates.push({ ...definition, thumbInput, getSelectedThumb: () => selectedThumb, urlInput: outputUrlInput });
+      } else {
+        const pdfInput = document.createElement('input'); pdfInput.type = 'file'; pdfInput.accept = '.pdf,application/pdf';
+        const pdfField = field('PDF FILE', 'projectPdfFile', pdfInput, 'PDF 원본 파일을 Supabase Storage에 업로드합니다.');
+        const pdfName = document.createElement('small'); pdfName.className = 'archive-project-output-editor__filename';
+        pdfName.textContent = existing?.pdfStoragePath ? existing.pdfStoragePath.split('/').pop() : existing?.pdfUrl ? '등록된 PDF 파일' : '';
+        pdfInput.addEventListener('change', () => { pdfName.textContent = pdfInput.files?.[0]?.name || (existing?.pdfUrl ? '등록된 PDF 파일' : ''); });
+        block.append(pdfField, pdfName);
+        projectOutputStates.push({ ...definition, thumbInput, getSelectedThumb: () => selectedThumb, pdfInput, getSelectedPdf: () => pdfInput.files?.[0] || null });
+        projectOutputs.append(block);
+        return;
+      }
+      projectOutputs.append(block);
+    });
+    const projectOutputsHint = document.createElement('p');
+    projectOutputsHint.className = 'archive-project-output-editor__hint';
+    projectOutputsHint.textContent = '캐러셀 대표 썸네일은 롱폼 → 숏폼 → PDF → 홈페이지 순서에서 첫 등록 이미지가 사용됩니다.';
+    projectOutputs.append(projectOutputsHint);
+    const linkField = field('PROJECT LINK', 'link', linkInput);
+    const shortformField = field('SHORTFORM VIDEO URL', 'shortformUrl', shortformInput);
+    const longformField = field('LONGFORM VIDEO URL', 'longformUrl', longformInput);
+    const siteField = field('PROJECT WEBSITE URL', 'siteUrl', siteInput);
+    const updateProjectCategoryFields = () => {
+      const isProjects = canonicalCategory(categoryInput.value) === 'projects';
+      [typeField, sourceField, fileLabel, mediaPreview, linkField, shortformField, longformField, siteField].forEach((element) => { element.hidden = isProjects; });
+      [linkInput, shortformInput, longformInput, siteInput].forEach((input) => { input.disabled = isProjects; });
+      projectOutputStates.forEach((output) => {
+        [output.thumbInput, output.urlInput, output.pdfInput].filter(Boolean).forEach((input) => { input.disabled = !isProjects; });
+      });
+      projectOutputs.hidden = !isProjects;
+    };
+    categoryInput.addEventListener('change', updateProjectCategoryFields);
     grid.append(
       field('TITLE', 'title', titleInput), field('CATEGORY', 'category', categoryInput),
-      field('MEDIA TYPE', 'type', typeInput), field('MEDIA PATH', 'source', sourceInput),
-      fileLabel, mediaPreview, field('START DATE', 'periodStart', periodStart), field('END DATE', 'periodEnd', periodEnd),
+      typeField, sourceField, fileLabel, mediaPreview, projectOutputs,
+      field('START DATE', 'periodStart', periodStart), field('END DATE', 'periodEnd', periodEnd),
       roleField, contributionField, field('DESCRIPTION', 'description', descriptionInput), toolsField,
-      field('PROJECT LINK', 'link', linkInput), field('SHORTFORM VIDEO URL', 'shortformUrl', shortformInput),
-      field('LONGFORM VIDEO URL', 'longformUrl', longformInput), field('PROJECT WEBSITE URL', 'siteUrl', siteInput)
+      linkField, shortformField, longformField, siteField
     );
     const actions = document.createElement('div'); actions.className = 'archive-editor-actions';
     const cancel = document.createElement('button'); cancel.type = 'button'; cancel.textContent = existing ? '상세로 돌아가기' : '취소';
@@ -1003,6 +1166,7 @@
     const error = document.createElement('p'); error.className = 'archive-editor-error'; error.setAttribute('role', 'alert');
     form.append(heading, grid, error, actions);
     modalContent.append(form);
+    updateProjectCategoryFields();
 
     let selectedFile = null;
     fileInput.addEventListener('change', () => {
@@ -1037,42 +1201,70 @@
       if (!titleInput.value.trim()) { titleInput.focus(); error.textContent = '제목을 입력해 주세요.'; return; }
       if (periodStart.value && periodEnd.value && periodEnd.value < periodStart.value) { error.textContent = '종료일은 시작일 이후로 선택해 주세요.'; return; }
       save.disabled = true;
-      let uploadedPath = '';
+      const uploadedPaths = [];
       try {
         await ensureCloudSeeded();
         const currentExisting = existing ? projects.find((project) => project.id === existing.id) || existing : null;
+        const isProjectCategory = canonicalCategory(categoryInput.value) === 'projects';
+        const genericSelectedFile = isProjectCategory ? null : selectedFile;
         const enteredSource = sourceInput.value.trim();
-        const keepOldLocalUpload = !selectedFile && currentExisting?.mediaKey && enteredSource === `로컬 업로드 · ${currentExisting.mediaName}`;
+        const keepOldLocalUpload = !genericSelectedFile && currentExisting?.mediaKey && enteredSource === `로컬 업로드 · ${currentExisting.mediaName}`;
         const cloudUploadLabel = `Supabase Storage · ${currentExisting?.mediaName || '업로드 파일'}`;
-        const keepOldCloudUpload = !selectedFile && currentExisting?.storagePath
+        const keepOldCloudUpload = !genericSelectedFile && currentExisting?.storagePath
           && [cloudUploadLabel, `로컬 업로드 · ${currentExisting.mediaName}`].includes(enteredSource);
         const next = normalizeProject({
           ...(currentExisting || {}),
           id: currentExisting?.id || `project-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           title: titleInput.value.trim(), description: descriptionInput.value.trim(),
           role: roleInput.value.trim(),
-          category: categoryInput.value, type: typeInput.value,
-          label: `${categoryName(categoryInput.value)} · ${typeInput.value === 'image' ? 'IMAGE' : typeInput.value === 'pdf' ? 'PDF' : 'MOTION'}`,
+          category: categoryInput.value, type: isProjectCategory ? currentExisting?.type || 'image' : typeInput.value,
+          label: `${categoryName(categoryInput.value)} · ${isProjectCategory ? 'PROJECT' : typeInput.value === 'image' ? 'IMAGE' : typeInput.value === 'pdf' ? 'PDF' : 'MOTION'}`,
           periodStart: periodStart.value, periodEnd: periodEnd.value,
           contribution: Number(contribution.value),
           tools: toolOptions.filter((tool) => selectedTools.has(tool)),
           link: linkInput.value.trim(),
           shortformUrl: shortformInput.value.trim(), longformUrl: longformInput.value.trim(), siteUrl: siteInput.value.trim(),
-          pdfUrl: typeInput.value === 'pdf' ? currentExisting?.pdfUrl || currentExisting?.source || '' : '',
-          source: selectedFile || keepOldLocalUpload ? '' : keepOldCloudUpload ? currentExisting.source : enteredSource,
-          storagePath: keepOldCloudUpload ? currentExisting.storagePath : '',
-          mediaKey: selectedFile ? '' : keepOldLocalUpload ? currentExisting.mediaKey : '',
-          mediaName: selectedFile ? selectedFile.name : keepOldLocalUpload || keepOldCloudUpload ? currentExisting.mediaName : '',
-          mediaMime: selectedFile ? selectedFile.type : currentExisting?.mediaMime || '',
+          pdfUrl: isProjectCategory ? currentExisting?.pdfUrl || '' : typeInput.value === 'pdf' ? currentExisting?.pdfUrl || currentExisting?.source || '' : '',
+          source: isProjectCategory ? currentExisting?.source || '' : genericSelectedFile || keepOldLocalUpload ? '' : keepOldCloudUpload ? currentExisting.source : enteredSource,
+          storagePath: isProjectCategory ? currentExisting?.storagePath || '' : keepOldCloudUpload ? currentExisting.storagePath : '',
+          mediaKey: isProjectCategory ? currentExisting?.mediaKey || '' : genericSelectedFile ? '' : keepOldLocalUpload ? currentExisting.mediaKey : '',
+          mediaName: isProjectCategory ? currentExisting?.mediaName || '' : genericSelectedFile ? genericSelectedFile.name : keepOldLocalUpload || keepOldCloudUpload ? currentExisting.mediaName : '',
+          mediaMime: isProjectCategory ? currentExisting?.mediaMime || '' : genericSelectedFile ? genericSelectedFile.type : currentExisting?.mediaMime || '',
           segment: currentExisting?.segment || 0
         }, projects.length);
-        const prepared = await prepareForCloud(next, selectedFile);
-        uploadedPath = prepared.storagePath;
+        let prepared = await prepareForCloud(next, genericSelectedFile);
+        const oldPaths = new Set(projectStoragePaths(currentExisting));
+        if (prepared.storagePath && !oldPaths.has(prepared.storagePath)) uploadedPaths.push(prepared.storagePath);
+        if (isProjectCategory) {
+          for (const output of projectOutputStates) {
+            const thumbnailFile = output.getSelectedThumb();
+            if (thumbnailFile) {
+              const isImage = thumbnailFile.type.startsWith('image/') || /\.(avif|gif|jpe?g|png|svg|webp)$/i.test(thumbnailFile.name);
+              if (!isImage) throw new Error(`${output.title} 썸네일은 이미지 파일을 선택해 주세요.`);
+              const thumbnailAsset = await uploadAsset(thumbnailFile, prepared.id, `${output.key}-thumbnail`);
+              uploadedPaths.push(thumbnailAsset.storagePath);
+              prepared[output.thumbKey] = thumbnailAsset.source;
+              prepared[output.thumbPathKey] = thumbnailAsset.storagePath;
+            }
+            if (output.urlInput) prepared[output.urlKey] = output.urlInput.value.trim();
+            const pdfFile = output.getSelectedPdf?.();
+            if (pdfFile) {
+              if (!/\.pdf$/i.test(pdfFile.name) && pdfFile.type !== 'application/pdf') throw new Error('기획서 파일은 PDF 형식만 업로드할 수 있습니다.');
+              const normalizedPdf = pdfFile.type === 'application/pdf' ? pdfFile : new File([pdfFile], pdfFile.name, { type: 'application/pdf' });
+              const pdfAsset = await uploadAsset(normalizedPdf, prepared.id, 'project-pdf');
+              uploadedPaths.push(pdfAsset.storagePath);
+              prepared.pdfUrl = pdfAsset.source;
+              prepared.pdfStoragePath = pdfAsset.storagePath;
+            }
+          }
+        }
+        prepared = normalizeProject(prepared, projects.length);
         const nextProjects = [...projects];
         const oldIndex = currentExisting ? nextProjects.findIndex((project) => project.id === currentExisting.id) : -1;
         if (oldIndex >= 0) nextProjects[oldIndex] = prepared; else nextProjects.push(prepared);
         await writeProjects([prepared]);
-        if (currentExisting?.storagePath && currentExisting.storagePath !== prepared.storagePath) await removeCloudAsset(currentExisting.storagePath);
+        const keptPaths = new Set(projectStoragePaths(prepared));
+        for (const oldPath of oldPaths) if (!keptPaths.has(oldPath)) await removeCloudAsset(oldPath);
         if (currentExisting?.mediaKey) await removeBlob(currentExisting.mediaKey).catch(() => {});
         persist(nextProjects);
         rebuildCards();
@@ -1080,7 +1272,7 @@
         const updated = projects.find((project) => project.id === next.id);
         if (updated) openDetails(updated, addButton);
       } catch (saveError) {
-        if (uploadedPath) await removeCloudAsset(uploadedPath);
+        for (const path of uploadedPaths) await removeCloudAsset(path);
         error.textContent = `저장할 수 없습니다: ${saveError.message || 'Supabase 설정과 관리자 권한을 확인해 주세요.'}`;
       } finally { save.disabled = false; }
     });
@@ -1095,7 +1287,7 @@
       const current = projects.find((item) => item.id === project.id) || project;
       const { error } = await supabaseClient.from('projects').delete().eq('id', current.id);
       if (error) throw error;
-      await removeCloudAsset(current.storagePath);
+      for (const path of projectStoragePaths(current)) await removeCloudAsset(path);
       const nextProjects = projects.filter((item) => item.id !== current.id);
       persist(nextProjects);
       if (current.mediaKey) await removeBlob(current.mediaKey).catch(() => {});
