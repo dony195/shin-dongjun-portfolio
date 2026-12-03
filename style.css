@@ -229,7 +229,8 @@ body.intro-complete .space-tracers i { animation: meteor-fall var(--flight-time)
   width: .024em;
   height: .72em;
   margin-left: .075em;
-  background: currentColor;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
   vertical-align: -.02em;
   animation: caret-blink 1.15s ease-in-out infinite;
 }
@@ -2879,7 +2880,7 @@ body.new-york-title-mode .portfolio-window {
   width: 100%;
   height: 50.1%;
   background: #03050a;
-  transition: transform .7s cubic-bezier(.22, 1, .36, 1);
+  transition: transform 1.2s cubic-bezier(.22, 1, .36, 1);
   will-change: transform;
 }
 .cinema-shutter--top { top: 0; }
@@ -2906,14 +2907,14 @@ body.intro-sequence-active.cinema-space-settling .cosmos-image {
   opacity: 0;
   filter: blur(8px);
   transform: translate(-50%, calc(-50% - 10px));
-  transition: opacity .3s ease-out, filter .3s ease-out, transform .3s ease-out, visibility 0s linear .3s;
+  transition: opacity .45s ease-out, filter .45s ease-out, transform .45s ease-out, visibility 0s linear .45s;
 }
 .hello.is-exiting .hello-caret { opacity: 0; }
 body.intro-sequence-active .portfolio-wordmark {
   opacity: 0;
   visibility: hidden;
-  filter: blur(16px);
-  transform: translate3d(-50%, -46%, 0) scale(1.07);
+  filter: blur(18px);
+  transform: translate3d(-50%, -46%, 0) scale(1.08);
   background-size: 100% 100%;
   background-repeat: no-repeat;
   transition: none;
@@ -2923,7 +2924,7 @@ body.cinema-rack-focus .portfolio-wordmark {
   visibility: visible;
   filter: blur(0);
   transform: translate3d(-50%, -50%, 0) scale(1);
-  transition: opacity .8s cubic-bezier(.16, 1, .3, 1), filter .8s cubic-bezier(.16, 1, .3, 1), transform .8s cubic-bezier(.16, 1, .3, 1), visibility 0s;
+  transition: opacity 1.5s cubic-bezier(.16, 1, .3, 1), filter 1.5s cubic-bezier(.16, 1, .3, 1), transform 1.5s cubic-bezier(.16, 1, .3, 1), visibility 0s;
   animation: intro-mask-breath 8s ease-in-out infinite alternate;
 }
 @keyframes intro-mask-breath {
@@ -2944,7 +2945,7 @@ body.cinema-rack-focus .portfolio-wordmark {
   transform: translate(-50%, -50%) scaleX(0);
   transform-origin: center;
 }
-body.cinema-flare-active .anamorphic-flare { animation: anamorphic-streak .5s ease-out both; }
+body.cinema-flare-active .anamorphic-flare { animation: anamorphic-streak .95s ease-out both; }
 @keyframes anamorphic-streak {
   0% { opacity: 0; transform: translate(-50%, -50%) scaleX(0); }
   45% { opacity: 1; transform: translate(-50%, -50%) scaleX(1); }
@@ -2966,7 +2967,7 @@ body.cinema-flare-active .anamorphic-flare { animation: anamorphic-streak .5s ea
   transform: translate3d(-50%, 8px, 0);
   white-space: nowrap;
 }
-body.cinema-scroll-cue-visible .intro-scroll-cue { animation: scroll-cue-arrive .45s ease-out both; }
+body.cinema-scroll-cue-visible .intro-scroll-cue { animation: scroll-cue-arrive .8s ease-out both; }
 .intro-scroll-cue i {
   display: block;
   width: 1px;
@@ -2975,15 +2976,15 @@ body.cinema-scroll-cue-visible .intro-scroll-cue { animation: scroll-cue-arrive 
   box-shadow: 0 0 10px var(--accent-glow);
   transform: scaleY(.28);
   transform-origin: top center;
-  animation: scroll-cue-line 1.2s ease-in-out .45s infinite;
+  animation: scroll-cue-line .8s ease-out both;
 }
 @keyframes scroll-cue-arrive {
   from { opacity: 0; transform: translate3d(-50%, 8px, 0); }
   to { opacity: 1; transform: translate3d(-50%, 0, 0); }
 }
 @keyframes scroll-cue-line {
-  0%, 100% { opacity: .55; transform: scaleY(.28); }
-  50% { opacity: 1; transform: scaleY(1); }
+  from { opacity: 0; transform: scaleY(.18); }
+  to { opacity: 1; transform: scaleY(1); }
 }
 .winter-camera-active .intro-scroll-cue { animation: none; opacity: 0; transition: opacity .35s ease; }
 .winter-camera-active .intro-scroll-cue i { animation: none; }

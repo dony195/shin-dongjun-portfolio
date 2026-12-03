@@ -690,21 +690,21 @@
   const typeHello = () => {
     if (!introSequenceRunning) return;
     helloOutput.textContent = hello.slice(0, ++helloIndex);
-    if (helloIndex < hello.length) scheduleIntroStep(typeHello, 100);
+    if (helloIndex < hello.length) scheduleIntroStep(typeHello, 130);
   };
   let helloIndex = 0;
   document.body.classList.add('intro-sequence-active');
   typeHello();
 
-  scheduleIntroStep(() => helloHeading.classList.add('is-exiting'), 550);
+  scheduleIntroStep(() => helloHeading.classList.add('is-exiting'), 1400);
   scheduleIntroStep(() => {
     document.body.classList.add('cosmos-entering', 'cinema-shutters-opening', 'cinema-space-settling');
     window.siteBgm?.startWithCosmos?.();
-  }, 800);
-  scheduleIntroStep(() => document.body.classList.add('cinema-flare-active'), 850);
-  scheduleIntroStep(fillPortfolioWordmark, 1250);
-  scheduleIntroStep(() => document.body.classList.add('cinema-scroll-cue-visible'), 1950);
-  scheduleIntroStep(() => finishIntroSequence(false), 2400);
+  }, 1750);
+  scheduleIntroStep(() => document.body.classList.add('cinema-flare-active'), 1900);
+  scheduleIntroStep(fillPortfolioWordmark, 2650);
+  scheduleIntroStep(() => document.body.classList.add('cinema-scroll-cue-visible'), 4000);
+  scheduleIntroStep(() => finishIntroSequence(false), 4800);
 
   if (reducedMotion.matches) finishIntroSequence(false);
 })();
