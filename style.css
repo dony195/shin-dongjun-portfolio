@@ -2621,45 +2621,36 @@ body a:focus-visible, body button:focus-visible, body [role="button"]:focus-visi
   place-items: center;
 }
 .scene-page--intro .intro-page-title h2 {
-  width: min(1080px, calc(100vw - 72px));
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  width: min(1080px, calc(100vw - 48px));
   max-width: 100%;
   margin: 0;
-  line-height: 1;
+  color: #fff;
+  font: 600 clamp(36px, 4.8vw, 68px)/1.1 "Manrope", sans-serif;
+  letter-spacing: .14em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
   text-shadow: 0 4px 24px rgba(0,0,0,.75);
 }
-.scene-page--intro .intro-page-title h2 { position: relative; z-index: 1; }
-.intro-title-svg { display: block; width: 100%; height: auto; overflow: visible; }
-.intro-title-svg__stroke,
-.intro-title-svg__fill {
-  font-family: "Caveat", "Segoe Print", cursive;
-  font-size: 136px;
-  font-weight: 700;
-  letter-spacing: .01em;
-}
-.intro-title-svg__stroke {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 1.5px;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 5200;
-  stroke-dashoffset: 5200;
-  opacity: 0;
-  filter: none;
-}
-.intro-title-svg__fill { fill: #fff; fill-opacity: 1; clip-path: inset(0 0 0 0); }
-.intro-title-canvas {
+.scene-page--intro .intro-page-title h2::after {
   position: absolute;
-  z-index: 2;
-  inset: -10% -1%;
-  width: 102%;
-  height: 120%;
-  overflow: visible;
-  pointer-events: none;
+  bottom: -14px;
+  left: 50%;
+  width: min(58%, 300px);
+  height: 1px;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
+  content: "";
+  opacity: 0;
+  transform: translateX(-50%) scaleX(0);
+  transform-origin: center;
 }
 .intro-page-note { width: min(720px, calc(100vw - 48px)); max-width: 720px; padding: 0; }
 .scene-page--intro .intro-page-note p {
-  margin: 20px 0 0;
+  margin: 24px 0 0;
   color: #fff;
   font: 300 clamp(9px, 1.55vw, 16px)/1.68 "Pretendard", "Manrope", sans-serif;
   letter-spacing: -.02em;
@@ -2678,30 +2669,26 @@ body a:focus-visible, body button:focus-visible, body [role="button"]:focus-visi
   white-space: nowrap;
   border: 0;
 }
-@keyframes spark-stroke-write {
-  0% { stroke-dashoffset: 5200; opacity: 0; filter: drop-shadow(0 0 2px var(--accent)); }
-  8% { opacity: 1; }
-  82% { stroke-dashoffset: 0; opacity: 1; filter: drop-shadow(0 0 10px var(--accent)) drop-shadow(0 0 22px rgba(255,213,79,.72)); }
-  90% { stroke-dashoffset: 0; opacity: .82; }
-  100% { stroke-dashoffset: 0; opacity: 0; filter: none; }
+@keyframes intro-title-line {
+  from { opacity: 0; transform: translateX(-50%) scaleX(0); }
+  to { opacity: 1; transform: translateX(-50%) scaleX(1); }
 }
-@keyframes spark-fill-reveal {
-  from { clip-path: inset(0 100% 0 0); fill-opacity: .3; filter: blur(3px); }
-  to { clip-path: inset(0 0 0 0); fill-opacity: 1; filter: blur(0); }
+@keyframes intro-title-rise {
+  from { opacity: 0; filter: blur(8px); transform: translate3d(0, 30px, 0); letter-spacing: .32em; }
+  to { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0); letter-spacing: .14em; }
 }
 @keyframes intro-copy-settle {
   from { opacity: 0; filter: blur(4px); transform: translate3d(0,16px,0); }
   to { opacity: 1; filter: blur(0); transform: translate3d(0,0,0); }
 }
-body.new-york-title-sequence .intro-title-svg__stroke {
-  animation: spark-stroke-write 1.6s cubic-bezier(.22,1,.36,1) both;
+body.new-york-title-sequence .scene-page--intro.is-active .intro-page-title h2 {
+  animation: intro-title-rise .95s cubic-bezier(.16,1,.3,1) .45s both;
 }
-body.new-york-title-sequence .intro-title-svg__fill {
-  animation: spark-fill-reveal 1.3s cubic-bezier(.22,1,.36,1) .12s both;
+body.new-york-title-sequence .scene-page--intro.is-active .intro-page-title h2::after {
+  animation: intro-title-line .45s cubic-bezier(.22,1,.36,1) both;
 }
-body.new-york-title-sequence .scene-page--intro.is-active .intro-page-title h2 { animation: none; }
 body.new-york-title-sequence .scene-page--intro .intro-page-note p {
-  animation: intro-copy-settle .4s cubic-bezier(.22,1,.36,1) 1.4s both;
+  animation: intro-copy-settle .55s cubic-bezier(.22,1,.36,1) .85s both;
 }
 body.new-york-title-mode .portfolio-window {
   border: 0;
@@ -2748,7 +2735,6 @@ body.new-york-title-mode .portfolio-window {
 @media (max-width: 760px) {
   .scene-page--intro .intro-page-layout { gap: 0; padding: 24px 0 0; }
   .scene-page--intro .intro-page-title h2 { width: calc(100vw - 38px); }
-  .intro-title-svg__stroke, .intro-title-svg__fill { font-size: 122px; letter-spacing: .01em; }
   .scene-page--intro .intro-page-note p { font-size: clamp(9px, 1.55vw, 16px); }
   .cloud-parting__bank { width: 84%; }
   .cloud-parting__layer--back .cloud-parting__bank { filter: blur(34px); }
@@ -2756,12 +2742,14 @@ body.new-york-title-mode .portfolio-window {
   .profile-portrait { top: auto; right: auto; width: 140px; height: 168px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  body.new-york-title-sequence .intro-title-svg__stroke,
-  body.new-york-title-sequence .intro-title-svg__fill,
+  body.new-york-title-sequence .scene-page--intro .intro-page-title h2,
+  body.new-york-title-sequence .scene-page--intro .intro-page-title h2::after,
   body.new-york-title-sequence .scene-page--intro .intro-page-note p,
   .scene-page--profile.is-active .profile-portrait { animation: none !important; }
-  .intro-title-svg__stroke { stroke-dashoffset: 0; }
-  .intro-title-svg__fill { fill-opacity: 1; clip-path: none; }
+  body.new-york-title-sequence .scene-page--intro .intro-page-title h2::after {
+    opacity: 1;
+    transform: translateX(-50%) scaleX(1);
+  }
 }
 
 /* Keep Paris titles and supporting copy in isolated, responsive grid columns. */
@@ -3038,7 +3026,7 @@ body.cinema-scroll-cue-visible .intro-scroll-cue { animation: scroll-cue-arrive 
 
 /* Curved panoramic film strip for the Switzerland archive cards. */
 .scene-page--archive .swiss-coverflow {
-  perspective: 1100px;
+  perspective: none;
   perspective-origin: 50% 48%;
   transform-style: preserve-3d;
 }
@@ -3120,7 +3108,7 @@ body.cinema-scroll-cue-visible .intro-scroll-cue { animation: scroll-cue-arrive 
 .scene-page--archive .swiss-project:not(.is-active) .swiss-project__media video,
 .scene-page--archive .swiss-project:not(.is-active) .swiss-project__image { opacity: 1; }
 .scene-page--archive .swiss-coverflow {
-  perspective: 1100px;
+  perspective: none;
   perspective-origin: 50% 48%;
   transform-style: preserve-3d;
 }
