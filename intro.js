@@ -4,8 +4,6 @@
   const portfolioHeading = document.getElementById('portfolioWordmark');
   const firstLine = document.getElementById('portfolioLineOne');
   const secondLine = document.getElementById('portfolioLineTwo');
-  const fogCanvas = document.getElementById('inkFog');
-  const fogContext = fogCanvas?.getContext('2d', { alpha: true });
   if (!helloOutput || !helloHeading || !portfolioHeading || !firstLine || !secondLine) return;
   const scenePages = [...document.querySelectorAll('[data-scene-page]')];
   const sceneNavButtons = [...document.querySelectorAll('[data-page-jump]')];
@@ -25,7 +23,6 @@
 
   const hello = 'HELLO!';
   const portfolio = 'PORTFOLIO';
-  const fogDuration = 3900;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const snowfall = document.querySelector('.snowfall');
   const createSnowfall = () => {
@@ -464,6 +461,7 @@
     if (backgroundToggle) backgroundToggle.style.pointerEvents = cityVisibility > .78 ? 'auto' : 'none';
 
     document.body.classList.toggle('winter-camera-active', progress > .0005);
+    document.body.classList.toggle('cinema-dive-started', progress > .0005);
   };
   const advanceCamera = (timestamp) => {
     const duration = Math.max(1, cameraTransitionDuration);
@@ -644,203 +642,69 @@
     applyCameraProgress(0);
     document.body.classList.add('winter-camera-ready');
   };
-  let fogStartedAt = 0;
-  let fogWidth = 0;
-  let fogHeight = 0;
-  let fogScale = 1;
-  const fogClouds = [
-    { x: .16, y: .27, r: .48, phase: .3 },
-    { x: .79, y: .24, r: .43, phase: 1.8 },
-    { x: .69, y: .79, r: .5, phase: 3.1 },
-    { x: .23, y: .77, r: .4, phase: 4.6 },
-    { x: .5, y: .1, r: .38, phase: 5.4 }
-  ];
-  const inkBlots = [
-    { x: .14, y: .29, delay: .02, radius: .24, phase: .4 },
-    { x: .43, y: .22, delay: .14, radius: .28, phase: 1.8 },
-    { x: .78, y: .34, delay: .25, radius: .26, phase: 3.2 },
-    { x: .25, y: .69, delay: .34, radius: .27, phase: 4.7 },
-    { x: .61, y: .67, delay: .18, radius: .3, phase: 5.9 },
-    { x: .91, y: .77, delay: .46, radius: .23, phase: 7.1 }
-  ];
-
-  const resizeFog = () => {
-    if (!fogCanvas || !fogContext) return;
-    const bounds = fogCanvas.getBoundingClientRect();
-    fogWidth = Math.max(1, bounds.width);
-    fogHeight = Math.max(1, bounds.height);
-    fogScale = Math.min(window.devicePixelRatio || 1, 1.35);
-    fogCanvas.width = Math.round(fogWidth * fogScale);
-    fogCanvas.height = Math.round(fogHeight * fogScale);
-    fogContext.setTransform(fogScale, 0, 0, fogScale, 0, 0);
+  let introSequenceRunning = true;
+  const introTimers = new Set();
+  const scheduleIntroStep = (callback, delay) => {
+    const timer = window.setTimeout(() => {
+      introTimers.delete(timer);
+      if (introSequenceRunning) callback();
+    }, delay);
+    introTimers.add(timer);
   };
-
-  const drawInkFog = (now) => {
-    if (!fogContext) return;
-    const elapsed = now - fogStartedAt;
-    const progress = Math.min(1, elapsed / fogDuration);
-    const seconds = elapsed / 1000;
-    const ctx = fogContext;
-    const { width, height } = { width: fogWidth, height: fogHeight };
-
-    ctx.setTransform(fogScale, 0, 0, fogScale, 0, 0);
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.clearRect(0, 0, width, height);
-    const inkOpacity = .76 - progress * .12;
-    ctx.fillStyle = `rgba(2, 2, 8, ${inkOpacity})`;
-    ctx.fillRect(0, 0, width, height);
-
-    for (const cloud of fogClouds) {
-      const radius = Math.max(width, height) * cloud.r;
-      const x = width * cloud.x + Math.sin(seconds * .19 + cloud.phase) * width * .035;
-      const y = height * cloud.y + Math.cos(seconds * .16 + cloud.phase) * height * .035;
-      const mist = ctx.createRadialGradient(x, y, radius * .04, x, y, radius);
-      mist.addColorStop(0, 'rgba(26, 28, 39, .2)');
-      mist.addColorStop(.44, 'rgba(13, 14, 22, .13)');
-      mist.addColorStop(1, 'rgba(3, 3, 8, 0)');
-      ctx.fillStyle = mist;
-      ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
-    }
-
-    for (const blot of inkBlots) {
-      const localProgress = Math.max(0, Math.min(1, (progress - blot.delay) / (1 - blot.delay)));
-      if (localProgress <= 0) continue;
-      const spread = Math.pow(localProgress, 1.55);
-      const centerX = width * blot.x;
-      const centerY = height * blot.y;
-      const radius = Math.min(width, height) * blot.radius * spread;
-      ctx.save();
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.globalAlpha = .94;
-      ctx.shadowColor = 'rgba(0, 0, 0, .8)';
-      ctx.shadowBlur = Math.max(8, Math.min(24, radius * .08));
-
-      const drawBlot = (x, y, blotRadius, phase) => {
-        if (blotRadius < 1) return;
-        ctx.beginPath();
-        const points = 180;
-        for (let i = 0; i <= points; i += 1) {
-          const angle = i / points * Math.PI * 2;
-          const edge = 1
-            + Math.sin(angle * 3 + phase) * .075
-            + Math.cos(angle * 5 - phase * 1.4) * .048
-            + Math.sin(angle * 9 + phase * .7) * .026
-            + Math.cos(angle * 15 - phase) * .012;
-          const px = x + Math.cos(angle) * blotRadius * edge;
-          const py = y + Math.sin(angle) * blotRadius * edge;
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.fillStyle = '#000';
-        ctx.fill();
-      };
-
-      drawBlot(centerX, centerY, radius, blot.phase);
-      const satelliteDistance = radius * .67;
-      const satelliteAngle = blot.phase * .9;
-      drawBlot(centerX + Math.cos(satelliteAngle) * satelliteDistance, centerY + Math.sin(satelliteAngle) * satelliteDistance, radius * .22, blot.phase + 2);
-      drawBlot(centerX + Math.cos(satelliteAngle + 2.45) * satelliteDistance * .78, centerY + Math.sin(satelliteAngle + 2.45) * satelliteDistance * .78, radius * .15, blot.phase + 4);
-      ctx.restore();
-    }
-
-    if (progress < 1) {
-      window.requestAnimationFrame(drawInkFog);
-      return;
-    }
-
-    ctx.clearRect(0, 0, width, height);
-    window.removeEventListener('resize', resizeFog);
-    document.body.classList.add('cosmos-revealed');
-    window.setTimeout(revealPortfolio, 500);
+  const clearIntroTimers = () => {
+    introTimers.forEach((timer) => window.clearTimeout(timer));
+    introTimers.clear();
   };
-
-  const startCosmosReveal = () => {
-    document.body.classList.add('cosmos-entering');
+  const fillPortfolioWordmark = () => {
+    firstLine.textContent = portfolio.slice(0, 4);
+    secondLine.textContent = portfolio.slice(4);
+    document.body.classList.add('portfolio-entering', 'cinema-rack-focus');
+  };
+  const finishIntroSequence = (diveToNewYork = false) => {
+    if (!introSequenceRunning) return;
+    introSequenceRunning = false;
+    clearIntroTimers();
+    helloHeading.classList.add('is-exiting');
+    fillPortfolioWordmark();
+    document.body.classList.add(
+      'cosmos-entering',
+      'intro-sequence-active',
+      'cinema-shutters-opening',
+      'cinema-space-settling',
+      'cinema-flare-active',
+      'cinema-scroll-cue-visible',
+      'intro-complete'
+    );
     window.siteBgm?.startWithCosmos?.();
-    if (!fogCanvas || !fogContext) {
-      document.body.classList.add('cosmos-revealed');
-      window.setTimeout(revealPortfolio, fogDuration);
-      return;
-    }
-    resizeFog();
-    fogStartedAt = performance.now();
-    window.requestAnimationFrame(drawInkFog);
+    startWinterScene();
+    if (diveToNewYork) requestCameraProgress(1);
   };
-  window.addEventListener('resize', resizeFog, { passive: true });
-
-  const showPortfolio = () => {
-    document.body.classList.add('cosmos-entering', 'cosmos-revealed');
-    window.siteBgm?.startWithCosmos?.();
-    helloOutput.textContent = '';
-    helloHeading.classList.add('is-cleared');
-    firstLine.textContent = 'PORT';
-    secondLine.textContent = 'FOLIO';
-    portfolioHeading.classList.add('is-complete');
-    document.body.classList.add('portfolio-entering', 'intro-complete');
-    startWinterScene(true);
+  const handleEarlyIntroWheel = (event) => {
+    if (!introSequenceRunning || event.deltaY <= 0) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    finishIntroSequence(true);
   };
+  window.addEventListener('wheel', handleEarlyIntroWheel, { capture: true, passive: false });
 
-  if (reducedMotion.matches) {
-    showPortfolio();
-    return;
-  }
-
-  let helloIndex = 0;
   const typeHello = () => {
-    helloIndex += 1;
-    helloOutput.textContent = hello.slice(0, helloIndex);
-    if (helloIndex === hello.length) {
-      helloHeading.classList.add('is-complete');
-      window.setTimeout(eraseHello, 1200);
-      return;
-    }
-    window.setTimeout(typeHello, 125);
+    if (!introSequenceRunning) return;
+    helloOutput.textContent = hello.slice(0, ++helloIndex);
+    if (helloIndex < hello.length) scheduleIntroStep(typeHello, 100);
   };
+  let helloIndex = 0;
+  document.body.classList.add('intro-sequence-active');
+  typeHello();
 
-  const eraseHello = () => {
-    helloHeading.classList.add('is-erasing');
-    let remaining = hello.length;
+  scheduleIntroStep(() => helloHeading.classList.add('is-exiting'), 550);
+  scheduleIntroStep(() => {
+    document.body.classList.add('cosmos-entering', 'cinema-shutters-opening', 'cinema-space-settling');
+    window.siteBgm?.startWithCosmos?.();
+  }, 800);
+  scheduleIntroStep(() => document.body.classList.add('cinema-flare-active'), 850);
+  scheduleIntroStep(fillPortfolioWordmark, 1250);
+  scheduleIntroStep(() => document.body.classList.add('cinema-scroll-cue-visible'), 1950);
+  scheduleIntroStep(() => finishIntroSequence(false), 2400);
 
-    const eraseNext = () => {
-      remaining -= 1;
-      helloOutput.textContent = hello.slice(0, remaining);
-      if (remaining === 0) {
-        window.setTimeout(() => {
-          helloHeading.classList.add('is-cleared');
-          startCosmosReveal();
-        }, 120);
-        return;
-      }
-      window.setTimeout(eraseNext, 62);
-    };
-
-    eraseNext();
-  };
-
-  const revealPortfolio = () => {
-    firstLine.textContent = '';
-    secondLine.textContent = '';
-    document.body.classList.add('portfolio-entering');
-
-    let index = 0;
-    const typeNext = () => {
-      if (index < 4) firstLine.textContent = portfolio.slice(0, index + 1);
-      else secondLine.textContent = portfolio.slice(4, index + 1);
-      index += 1;
-      if (index < portfolio.length) {
-        window.setTimeout(typeNext, 88);
-      } else {
-        portfolioHeading.classList.add('is-complete');
-        window.setTimeout(() => {
-          document.body.classList.add('intro-complete');
-          window.setTimeout(() => startWinterScene(), 1050);
-        }, 280);
-      }
-    };
-
-    window.setTimeout(typeNext, 140);
-  };
-
-  window.setTimeout(typeHello, 320);
+  if (reducedMotion.matches) finishIntroSequence(false);
 })();

@@ -24,7 +24,7 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--fg); outlin
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: var(--bg);
+  background: #03050a;
   color: var(--cream);
 }
 .cosmos-field {
@@ -192,20 +192,6 @@ body.cosmos-entering .cosmic-particles i {
 .cosmic-particles i:nth-child(22) { left: 39%; top: 91%; --drift-x: -18px; --drift-y: -25px; --time: 35s; --delay: -28s; --size: 3px; --particle-color: #fff0ff; --particle-glow: rgba(197,151,255,.6); }
 .cosmic-particles i:nth-child(23) { left: 81%; top: 83%; --drift-x: 21px; --drift-y: -27px; --time: 29s; --delay: -3s; --size: 2.5px; --particle-color: #d7eaff; --particle-glow: rgba(114,168,255,.58); }
 .cosmic-particles i:nth-child(24) { left: 96%; top: 56%; --drift-x: -24px; --drift-y: 17px; --time: 31s; --delay: -23s; --size: 2px; --particle-color: #f2e9ff; --particle-glow: rgba(174,136,255,.62); }
-.ink-fog {
-  position: absolute;
-  z-index: 5;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .5s ease;
-  will-change: opacity;
-}
-body.cosmos-entering .ink-fog { opacity: 1; }
-body.cosmos-revealed .ink-fog { opacity: 0; }
 .space-tracers { position: absolute; z-index: 4; inset: 0; overflow: hidden; pointer-events: none; }
 .space-tracers i {
   position: absolute;
@@ -1430,8 +1416,7 @@ body.return-message-visible .back-to-top-button {
 @media (prefers-reduced-motion: reduce) {
   .hello-caret { animation: none; }
   .scene-page { animation: none !important; }
-  .cosmos-field, .cosmos-image, .aurora, .milkyway, .starfield, .cosmic-particles i, .ink-fog, .space-tracers i, .hello, .portfolio-wordmark, .winter-scene, .winter-camera, .winter-sky, .winter-world, .city-backdrop, .city-backdrop-layer, .snowfall, .snowfall i, .portfolio-window, .background-view-button, .scene-nav, .scene-nav__item, .scene-nav__marker, .scene-nav__label { transition: none; animation: none !important; }
-  body.cosmos-entering .ink-fog { opacity: 0; }
+  .cosmos-field, .cosmos-image, .aurora, .milkyway, .starfield, .cosmic-particles i, .space-tracers i, .hello, .portfolio-wordmark, .cinema-shutter, .anamorphic-flare, .intro-scroll-cue, .intro-scroll-cue i, .winter-scene, .winter-camera, .winter-sky, .winter-world, .city-backdrop, .city-backdrop-layer, .snowfall, .snowfall i, .portfolio-window, .background-view-button, .scene-nav, .scene-nav__item, .scene-nav__marker, .scene-nav__label { transition: none; animation: none !important; }
   body.intro-complete .space-tracers i { opacity: .32; transform: translate3d(var(--mid-x), var(--mid-y), 0) rotate(var(--flight-angle)) scaleX(.55); }
   .city-backdrop-layer { transform: none !important; }
   .city-backdrop-layer.is-ken-burns { animation: none !important; background-size: 100% 100%; }
@@ -2878,4 +2863,142 @@ body.new-york-title-mode .portfolio-window {
     min-height: 0;
     padding: 8px 0 7px;
   }
+}
+
+/* Timed cinema shutter, anamorphic flare, and rack-focus opening sequence. */
+.cinema-shutters {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cinema-shutter {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 50.1%;
+  background: #03050a;
+  transition: transform .7s cubic-bezier(.22, 1, .36, 1);
+  will-change: transform;
+}
+.cinema-shutter--top { top: 0; }
+.cinema-shutter--bottom { bottom: 0; }
+body.cinema-shutters-opening .cinema-shutter--top { transform: translateY(-100%); }
+body.cinema-shutters-opening .cinema-shutter--bottom { transform: translateY(100%); }
+body.intro-sequence-active .title-stage { z-index: 3; }
+body.intro-sequence-active .cosmos-field { transition: opacity .7s cubic-bezier(.22, 1, .36, 1); }
+body.intro-sequence-active .cosmos-image {
+  transform: scale(1.1);
+  animation: none;
+  transition: opacity .7s cubic-bezier(.22, 1, .36, 1);
+}
+body.intro-sequence-active.cosmos-entering .cosmos-image { opacity: 1; animation: none; }
+body.intro-sequence-active.cinema-space-settling .cosmos-image {
+  animation: intro-space-settle .7s cubic-bezier(.22, 1, .36, 1) both;
+}
+@keyframes intro-space-settle {
+  from { transform: scale(1.1); }
+  to { transform: scale(1); }
+}
+.hello.is-exiting {
+  visibility: hidden;
+  opacity: 0;
+  filter: blur(8px);
+  transform: translate(-50%, calc(-50% - 10px));
+  transition: opacity .3s ease-out, filter .3s ease-out, transform .3s ease-out, visibility 0s linear .3s;
+}
+.hello.is-exiting .hello-caret { opacity: 0; }
+body.intro-sequence-active .portfolio-wordmark {
+  opacity: 0;
+  visibility: hidden;
+  filter: blur(16px);
+  transform: translate3d(-50%, -46%, 0) scale(1.07);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  transition: none;
+}
+body.cinema-rack-focus .portfolio-wordmark {
+  opacity: 1;
+  visibility: visible;
+  filter: blur(0);
+  transform: translate3d(-50%, -50%, 0) scale(1);
+  transition: opacity .8s cubic-bezier(.16, 1, .3, 1), filter .8s cubic-bezier(.16, 1, .3, 1), transform .8s cubic-bezier(.16, 1, .3, 1), visibility 0s;
+  animation: intro-mask-breath 8s ease-in-out infinite alternate;
+}
+@keyframes intro-mask-breath {
+  from { background-size: 100% 100%; }
+  to { background-size: 106% 106%; }
+}
+.anamorphic-flare {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  left: 50%;
+  width: 100vw;
+  height: 2px;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,77,0,0) 12%, #FF4D00 34%, #fff 50%, #FF4D00 66%, rgba(255,77,0,0) 88%, transparent 100%);
+  box-shadow: 0 0 12px rgba(255,77,0,.48), 0 0 22px rgba(255,255,255,.42);
+  pointer-events: none;
+  transform: translate(-50%, -50%) scaleX(0);
+  transform-origin: center;
+}
+body.cinema-flare-active .anamorphic-flare { animation: anamorphic-streak .5s ease-out both; }
+@keyframes anamorphic-streak {
+  0% { opacity: 0; transform: translate(-50%, -50%) scaleX(0); }
+  45% { opacity: 1; transform: translate(-50%, -50%) scaleX(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scaleX(1); }
+}
+.intro-scroll-cue {
+  position: absolute;
+  z-index: 4;
+  bottom: max(32px, env(safe-area-inset-bottom));
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  color: rgba(245,243,237,.78);
+  font: 400 8px/1.2 var(--mono);
+  letter-spacing: .2em;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(-50%, 8px, 0);
+  white-space: nowrap;
+}
+body.cinema-scroll-cue-visible .intro-scroll-cue { animation: scroll-cue-arrive .45s ease-out both; }
+.intro-scroll-cue i {
+  display: block;
+  width: 1px;
+  height: 30px;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent-glow);
+  transform: scaleY(.28);
+  transform-origin: top center;
+  animation: scroll-cue-line 1.2s ease-in-out .45s infinite;
+}
+@keyframes scroll-cue-arrive {
+  from { opacity: 0; transform: translate3d(-50%, 8px, 0); }
+  to { opacity: 1; transform: translate3d(-50%, 0, 0); }
+}
+@keyframes scroll-cue-line {
+  0%, 100% { opacity: .55; transform: scaleY(.28); }
+  50% { opacity: 1; transform: scaleY(1); }
+}
+.winter-camera-active .intro-scroll-cue { animation: none; opacity: 0; transition: opacity .35s ease; }
+.winter-camera-active .intro-scroll-cue i { animation: none; }
+@media (max-width: 760px) {
+  .intro-scroll-cue { bottom: max(22px, env(safe-area-inset-bottom)); font-size: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cinema-shutter, .hello.is-exiting, body.cinema-rack-focus .portfolio-wordmark,
+  .anamorphic-flare, .intro-scroll-cue, .intro-scroll-cue i { animation: none !important; transition: none !important; }
+  .cinema-shutter--top { transform: translateY(-100%); }
+  .cinema-shutter--bottom { transform: translateY(100%); }
+  .hello.is-exiting { visibility: hidden; opacity: 0; }
+  body.intro-sequence-active .cosmos-field { opacity: 1; }
+  body.intro-sequence-active .cosmos-image { opacity: 1; transform: scale(1); }
+  body.cinema-rack-focus .portfolio-wordmark { opacity: 1; visibility: visible; filter: none; transform: translate3d(-50%, -50%, 0) scale(1); }
+  .intro-scroll-cue { opacity: 1; transform: translate3d(-50%, 0, 0); }
+  .intro-scroll-cue i { opacity: 1; transform: none; }
 }
