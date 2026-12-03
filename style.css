@@ -2681,6 +2681,27 @@ body a:focus-visible, body button:focus-visible, body [role="button"]:focus-visi
   word-break: keep-all;
   text-shadow: 0 4px 24px rgba(0,0,0,.8);
 }
+.intro-return-cue {
+  position: absolute;
+  z-index: 2;
+  bottom: clamp(16px, 3vh, 28px);
+  left: 50%;
+  margin: 0;
+  color: rgba(245,243,237,.55);
+  font: 400 11px/1.2 var(--mono);
+  letter-spacing: .22em;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(-50%, 6px, 0);
+  transition: opacity .3s ease, transform .3s ease, visibility .3s ease;
+  visibility: hidden;
+  white-space: nowrap;
+}
+.scene-page--intro.is-active .intro-return-cue {
+  opacity: .55;
+  transform: translate3d(-50%, 0, 0);
+  visibility: visible;
+}
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -3044,7 +3065,13 @@ body.cinema-scroll-cue-visible .intro-scroll-cue { animation: scroll-cue-arrive 
   from { opacity: 0; transform: scaleY(.18); }
   to { opacity: 1; transform: scaleY(1); }
 }
-.winter-camera-active .intro-scroll-cue { animation: none; opacity: 0; transition: opacity .35s ease; }
+.winter-camera-active .intro-scroll-cue {
+  animation: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+  visibility: hidden;
+}
 .winter-camera-active .intro-scroll-cue i { animation: none; }
 @media (max-width: 760px) {
   .intro-scroll-cue { bottom: max(22px, env(safe-area-inset-bottom)); font-size: 7px; }
