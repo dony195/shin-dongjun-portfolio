@@ -143,6 +143,7 @@
         return;
       }
       stopPreview();
+      window.siteBgm?.pauseForExternalLink?.();
       window.open(youtube.watchUrl, '_blank', 'noopener,noreferrer');
     };
     video.muted = true;

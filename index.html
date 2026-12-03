@@ -24,7 +24,8 @@
 <body>
   <div class="film-grain-overlay" aria-hidden="true"></div>
   <header class="audio-dock" aria-label="Background music controls">
-    <button class="sound-toggle" id="soundToggle" type="button" aria-label="배경음악 재생 또는 일시정지">SOUND READY</button>
+    <button class="sound-toggle" id="soundToggle" type="button" aria-label="배경음악 재생 또는 일시정지" aria-pressed="true">SOUND ON</button>
+    <button class="bg-play-toggle is-on" id="bgPlayToggle" type="button" aria-label="백그라운드 재생 켜기" aria-pressed="true"><i class="bg-play-dot" aria-hidden="true"></i><span>BG PLAY ON</span></button>
     <button class="volume-toggle" id="volumeToggle" type="button" aria-label="볼륨 조절 열기" aria-expanded="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path class="volume-wave" d="M16 9a5 5 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/><path class="volume-muted" d="m16 9 5 6m0-6-5 6"/></svg>
     </button>
@@ -59,10 +60,6 @@
       </div>
       <div class="space-tracers" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     </div>
-    <div class="cinema-shutters" aria-hidden="true">
-      <span class="cinema-shutter cinema-shutter--top"></span>
-      <span class="cinema-shutter cinema-shutter--bottom"></span>
-    </div>
     <div class="title-stage">
       <h1 class="hello" aria-label="HELLO!">
         <span class="hello-reserve" aria-hidden="true">HELLO!</span>
@@ -71,9 +68,12 @@
       <h2 class="portfolio-wordmark" id="portfolioWordmark" aria-label="PORTFOLIO">
         <span class="portfolio-line" id="portfolioLineOne"></span>
         <span class="portfolio-line" id="portfolioLineTwo"></span>
+        <span class="portfolio-sheen" aria-hidden="true">
+          <span class="portfolio-sheen__line">PORT</span>
+          <span class="portfolio-sheen__line">FOLIO</span>
+        </span>
       </h2>
     </div>
-    <div class="anamorphic-flare" aria-hidden="true"></div>
     <div class="intro-scroll-cue" aria-hidden="true">
       <span>SCROLL TO DIVE ↓</span>
       <i></i>
@@ -145,12 +145,6 @@
 
           <section class="scene-page scene-page--profile" data-scene-page="1" aria-labelledby="pageProfileTitle" hidden>
             <p class="scene-index">02 <span>OSAKA</span></p>
-            <figure class="profile-portrait">
-              <svg class="profile-portrait__art" viewBox="0 0 1000 1000" role="img" aria-labelledby="profilePortraitTitle">
-                <title id="profilePortraitTitle">신동준 프로필 초상화</title>
-                <image class="profile-portrait__image" href="./assets/profile-cutout.png" x="0" y="0" width="1000" height="1000" preserveAspectRatio="xMidYMid meet"/>
-              </svg>
-            </figure>
             <div class="profile-page-layout">
               <header class="profile-page-heading">
                 <span class="profile-orbit-number" aria-hidden="true">02</span>
@@ -159,6 +153,12 @@
               </header>
               <p class="profile-statement">만나서 반갑습니다!</p>
               <div class="profile-page-columns">
+                <figure class="profile-portrait">
+                  <svg class="profile-portrait__art" viewBox="0 0 1000 1000" role="img" aria-labelledby="profilePortraitTitle">
+                    <title id="profilePortraitTitle">신동준 프로필 초상화</title>
+                    <image class="profile-portrait__image" href="./assets/profile-cutout.png" x="0" y="0" width="1000" height="1000" preserveAspectRatio="xMidYMid meet"/>
+                  </svg>
+                </figure>
                 <div class="profile-page-identity">
                   <p class="scene-kicker">NAME</p>
                   <h3>신동준</h3>

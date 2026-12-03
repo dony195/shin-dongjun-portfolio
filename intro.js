@@ -669,12 +669,10 @@
     document.body.classList.add(
       'cosmos-entering',
       'intro-sequence-active',
-      'cinema-shutters-opening',
       'cinema-space-settling',
-      'cinema-flare-active',
-      'cinema-scroll-cue-visible',
       'intro-complete'
     );
+    if (!diveToNewYork) document.body.classList.add('cinema-scroll-cue-visible');
     window.siteBgm?.startWithCosmos?.();
     startWinterScene();
     if (diveToNewYork) requestCameraProgress(1);
@@ -696,15 +694,15 @@
   document.body.classList.add('intro-sequence-active');
   typeHello();
 
-  scheduleIntroStep(() => helloHeading.classList.add('is-exiting'), 1400);
   scheduleIntroStep(() => {
-    document.body.classList.add('cosmos-entering', 'cinema-shutters-opening', 'cinema-space-settling');
+    document.body.classList.add('cosmos-entering', 'cinema-space-settling');
+    fillPortfolioWordmark();
     window.siteBgm?.startWithCosmos?.();
-  }, 1750);
-  scheduleIntroStep(() => document.body.classList.add('cinema-flare-active'), 1900);
-  scheduleIntroStep(fillPortfolioWordmark, 2650);
-  scheduleIntroStep(() => document.body.classList.add('cinema-scroll-cue-visible'), 4000);
-  scheduleIntroStep(() => finishIntroSequence(false), 4800);
+  }, 1300);
+  scheduleIntroStep(() => helloHeading.classList.add('is-exiting'), 1150);
+  scheduleIntroStep(() => document.body.classList.add('cinema-sheen-active'), 2800);
+  scheduleIntroStep(() => document.body.classList.add('cinema-scroll-cue-visible'), 3600);
+  scheduleIntroStep(() => finishIntroSequence(false), 4300);
 
   if (reducedMotion.matches) finishIntroSequence(false);
 })();

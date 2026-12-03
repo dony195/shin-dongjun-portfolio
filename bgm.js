@@ -3,6 +3,7 @@
   if (!audio) return;
 
   const soundButton = document.getElementById('soundToggle');
+  const bgPlayButton = document.getElementById('bgPlayToggle');
   const volumeButton = document.getElementById('volumeToggle');
   const volumeRange = document.getElementById('volumeRange');
   const playlistButton = document.getElementById('playlistToggle');
@@ -45,6 +46,9 @@
   let autoplayBlocked = false;
   let audioUnavailable = false;
   let wasPlayingBeforeHide = false;
+  let bgPlayEnabled = true;
+  let pausedByExternalLink = false;
+  let externalFadeFrame = 0;
   let failedTrackAttempts = 0;
   let detachAutoplayUnlock = () => {};
 
@@ -61,6 +65,13 @@
               : (wantsPlay ? 'SOUND READY' : 'SOUND OFF');
       soundButton.classList.toggle('is-playing', playing);
       soundButton.setAttribute('aria-pressed', String(playing));
+    }
+    if (bgPlayButton) {
+      const label = bgPlayButton.querySelector('span');
+      if (label) label.textContent = `BG PLAY ${bgPlayEnabled ? 'ON' : 'OFF'}`;
+      bgPlayButton.classList.toggle('is-on', bgPlayEnabled);
+      bgPlayButton.setAttribute('aria-pressed', String(bgPlayEnabled));
+      bgPlayButton.setAttribute('aria-label', bgPlayEnabled ? '백그라운드 재생 끄기' : '백그라운드 재생 켜기');
     }
     playlistButton?.classList.toggle('is-playing', playing);
     if (volumeButton) {
@@ -120,7 +131,7 @@
     const unlockAutoplay = (event) => {
       if (!wantsPlay || userMuted) return;
       const target = event.target instanceof Element ? event.target : null;
-      if (target?.closest('.audio-dock') || (event.type === 'keydown' && event.repeat)) return;
+      if (target?.closest('.audio-dock, a[target="_blank"]') || (event.type === 'keydown' && event.repeat)) return;
       detachAutoplayUnlock();
       cosmosPlaybackRequested = true;
       audio.muted = false;
@@ -137,6 +148,13 @@
     userMuted = Boolean(muted);
     writeStorage(userMuteKey, userMuted ? 'on' : 'off');
     if (userMuted) {
+      pausedByExternalLink = false;
+      wasPlayingBeforeHide = false;
+      if (externalFadeFrame) {
+        window.cancelAnimationFrame(externalFadeFrame);
+        externalFadeFrame = 0;
+        audio.volume = lastVolume;
+      }
       wantsPlay = false;
       playRequested = false;
       writeStorage(playPreferenceKey, 'off');
@@ -174,13 +192,63 @@
     return play();
   };
 
-  window.siteBgm = { startWithCosmos };
+  const isAudiblyPlaying = () => !audio.paused && !audio.ended && !audio.muted && audio.volume > 0;
+  const resumeIfAllowed = () => {
+    if (userMuted || !wantsPlay) return;
+    cosmosPlaybackRequested = true;
+    play();
+  };
+  const pauseForExternalLink = () => {
+    if (userMuted || !wantsPlay || !isAudiblyPlaying() || pausedByExternalLink) return;
+    pausedByExternalLink = true;
+    const startVolume = audio.volume;
+    const startedAt = performance.now();
+    const fadeDuration = 150;
+    const fadeOut = (now) => {
+      if (!pausedByExternalLink || userMuted) {
+        audio.volume = lastVolume;
+        externalFadeFrame = 0;
+        return;
+      }
+      const progress = Math.min(1, (now - startedAt) / fadeDuration);
+      audio.volume = startVolume * (1 - progress);
+      if (progress < 1) {
+        externalFadeFrame = window.requestAnimationFrame(fadeOut);
+        return;
+      }
+      externalFadeFrame = 0;
+      audio.pause();
+      audio.volume = startVolume;
+      paint();
+    };
+    externalFadeFrame = window.requestAnimationFrame(fadeOut);
+  };
+  const resumeAfterExternalLink = () => {
+    if (document.hidden || !pausedByExternalLink) return;
+    pausedByExternalLink = false;
+    wasPlayingBeforeHide = false;
+    resumeIfAllowed();
+  };
+
+  window.siteBgm = { startWithCosmos, pauseForExternalLink };
   audio.volume = lastVolume;
   loadTrack(trackIndex);
 
   soundButton?.addEventListener('click', () => {
     const isPlaying = !audio.paused && !audio.ended && !audio.muted && audio.volume > 0;
     setUserMuted(isPlaying && !userMuted);
+  });
+
+  bgPlayButton?.addEventListener('click', () => {
+    bgPlayEnabled = !bgPlayEnabled;
+    if (!bgPlayEnabled && document.hidden && isAudiblyPlaying()) {
+      wasPlayingBeforeHide = true;
+      audio.pause();
+    } else if (bgPlayEnabled && !document.hidden && wasPlayingBeforeHide) {
+      wasPlayingBeforeHide = false;
+      resumeIfAllowed();
+    }
+    paint();
   });
 
   volumeButton?.addEventListener('click', () => {
@@ -240,25 +308,41 @@
   audio.addEventListener('pause', paint);
   audio.addEventListener('volumechange', paint);
 
+  document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const link = target?.closest('a[target]');
+    if (!link || link.getAttribute('target')?.toLowerCase() !== '_blank' || !/^https?:/i.test(link.href)) return;
+    pauseForExternalLink();
+  }, true);
+
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      if (!wasPlayingBeforeHide) {
-        wasPlayingBeforeHide = !userMuted
-          && !audio.paused
-          && !audio.ended
-          && !audio.muted
-          && audio.volume > 0;
+      if (pausedByExternalLink) {
+        if (externalFadeFrame) {
+          window.cancelAnimationFrame(externalFadeFrame);
+          externalFadeFrame = 0;
+          audio.pause();
+          audio.volume = lastVolume;
+        }
+        return;
       }
+      if (bgPlayEnabled) return;
+      if (!wasPlayingBeforeHide && !userMuted && isAudiblyPlaying()) wasPlayingBeforeHide = true;
       if (wasPlayingBeforeHide && !audio.paused) audio.pause();
       return;
     }
 
+    if (pausedByExternalLink) {
+      resumeAfterExternalLink();
+      return;
+    }
     const shouldResume = wasPlayingBeforeHide;
     wasPlayingBeforeHide = false;
     if (!shouldResume || userMuted || !wantsPlay) return;
-    cosmosPlaybackRequested = true;
-    play();
+    resumeIfAllowed();
   });
+
+  window.addEventListener('focus', resumeAfterExternalLink);
 
   document.addEventListener('pointerdown', (event) => {
     if (event.target.closest('.audio-dock')) return;
