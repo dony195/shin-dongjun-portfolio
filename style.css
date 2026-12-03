@@ -2065,7 +2065,7 @@ body.paris-cinema-active .paris-cinema-scrim::after { transform: scaleY(1); }
 .scene-page--archive .swiss-project-grid { perspective: 1100px; transform-style: preserve-3d; }
 .scene-page--archive .swiss-coverflow { perspective-origin: 50% 48%; transform-style: preserve-3d; }
 .scene-page--archive .swiss-project-grid { perspective: none; transform: none; transform-style: preserve-3d; }
-.scene-page--archive .swiss-project { transition: transform .68s cubic-bezier(.2,.72,.18,1), opacity .48s ease, filter .42s ease; }
+.scene-page--archive .swiss-project { transition: transform .75s cubic-bezier(.22,1,.36,1), opacity .65s ease, filter .42s ease; }
 .scene-page--archive .swiss-archive__header { flex-wrap: wrap; align-items: center; column-gap: 22px; row-gap: 8px; }
 .archive-admin-tools { display: flex; align-items: center; gap: 9px; margin-left: auto; }
 .archive-admin-tools[hidden] { display: none !important; }
@@ -2648,6 +2648,29 @@ body a:focus-visible, body button:focus-visible, body [role="button"]:focus-visi
   transform: translateX(-50%) scaleX(0);
   transform-origin: center;
 }
+.scene-page--intro .intro-page-title h2::before {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-transform: inherit;
+  white-space: inherit;
+  background: linear-gradient(110deg, transparent 0 42%, rgba(255,77,0,.16) 46%, rgba(255,77,0,.92) 49%, rgba(255,255,255,.98) 51%, rgba(255,77,0,.78) 54%, transparent 60% 100%);
+  background-position: 130% 0;
+  background-size: 260% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  content: "STEP BY STEP";
+  opacity: 0;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
 .intro-page-note { width: min(720px, calc(100vw - 48px)); max-width: 720px; padding: 0; }
 .scene-page--intro .intro-page-note p {
   margin: 24px 0 0;
@@ -2673,22 +2696,59 @@ body a:focus-visible, body button:focus-visible, body [role="button"]:focus-visi
   from { opacity: 0; transform: translateX(-50%) scaleX(0); }
   to { opacity: 1; transform: translateX(-50%) scaleX(1); }
 }
+@keyframes intro-letterbox-top-open {
+  0%, 18% { transform: translateY(0); }
+  100% { transform: translateY(-110%); }
+}
+@keyframes intro-letterbox-bottom-open {
+  0%, 18% { transform: translateY(0); }
+  100% { transform: translateY(110%); }
+}
 @keyframes intro-title-rise {
-  from { opacity: 0; filter: blur(8px); transform: translate3d(0, 30px, 0); letter-spacing: .32em; }
-  to { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0); letter-spacing: .14em; }
+  from { opacity: 0; filter: blur(14px); transform: scale(1.28); letter-spacing: .38em; }
+  to { opacity: 1; filter: blur(0); transform: scale(1); letter-spacing: .16em; }
+}
+@keyframes intro-title-sweep {
+  0% { opacity: 0; background-position: 130% 0; }
+  16% { opacity: .95; }
+  78% { opacity: .82; background-position: 0 0; }
+  100% { opacity: 0; background-position: 0 0; }
 }
 @keyframes intro-copy-settle {
   from { opacity: 0; filter: blur(4px); transform: translate3d(0,16px,0); }
   to { opacity: 1; filter: blur(0); transform: translate3d(0,0,0); }
 }
 body.new-york-title-sequence .scene-page--intro.is-active .intro-page-title h2 {
-  animation: intro-title-rise .95s cubic-bezier(.16,1,.3,1) .45s both;
+  animation: intro-title-rise 1.3s cubic-bezier(.16,1,.3,1) .2s both;
+}
+body.new-york-title-sequence .scene-page--intro.is-active .intro-page-title h2::before {
+  animation: intro-title-sweep .8s ease-in-out .8s both;
 }
 body.new-york-title-sequence .scene-page--intro.is-active .intro-page-title h2::after {
   animation: intro-title-line .45s cubic-bezier(.22,1,.36,1) both;
 }
 body.new-york-title-sequence .scene-page--intro .intro-page-note p {
-  animation: intro-copy-settle .55s cubic-bezier(.22,1,.36,1) .85s both;
+  animation: intro-copy-settle .6s cubic-bezier(.22,1,.36,1) 1.3s both;
+}
+body.new-york-title-sequence::before,
+body.new-york-title-sequence::after {
+  position: fixed;
+  z-index: 120;
+  right: 0;
+  left: 0;
+  height: 12vh;
+  background: #03050a;
+  content: "";
+  pointer-events: none;
+  will-change: transform;
+}
+body.new-york-title-sequence::before {
+  top: 0;
+  animation: intro-letterbox-top-open 1.2s cubic-bezier(.22,1,.36,1) both;
+}
+body.new-york-title-sequence::after {
+  bottom: 0;
+  animation: intro-letterbox-bottom-open 1.2s cubic-bezier(.22,1,.36,1) both;
 }
 body.new-york-title-mode .portfolio-window {
   border: 0;
@@ -2743,9 +2803,14 @@ body.new-york-title-mode .portfolio-window {
 }
 @media (prefers-reduced-motion: reduce) {
   body.new-york-title-sequence .scene-page--intro .intro-page-title h2,
+  body.new-york-title-sequence .scene-page--intro .intro-page-title h2::before,
   body.new-york-title-sequence .scene-page--intro .intro-page-title h2::after,
+  body.new-york-title-sequence::before,
+  body.new-york-title-sequence::after,
   body.new-york-title-sequence .scene-page--intro .intro-page-note p,
   .scene-page--profile.is-active .profile-portrait { animation: none !important; }
+  body.new-york-title-sequence::before { transform: translateY(-110%); }
+  body.new-york-title-sequence::after { transform: translateY(110%); }
   body.new-york-title-sequence .scene-page--intro .intro-page-title h2::after {
     opacity: 1;
     transform: translateX(-50%) scaleX(1);
@@ -3108,7 +3173,7 @@ body.cinema-scroll-cue-visible .intro-scroll-cue { animation: scroll-cue-arrive 
 .scene-page--archive .swiss-project:not(.is-active) .swiss-project__media video,
 .scene-page--archive .swiss-project:not(.is-active) .swiss-project__image { opacity: 1; }
 .scene-page--archive .swiss-coverflow {
-  perspective: none;
+  perspective: 1100px;
   perspective-origin: 50% 48%;
   transform-style: preserve-3d;
 }

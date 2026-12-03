@@ -603,14 +603,16 @@
     const cardWidth = innerWidth <= 768
       ? Math.min(innerWidth * .76, 560, Math.max(0, innerWidth - 40))
       : Math.max(280, Math.min(stage.clientWidth * .38, 540));
-    const spacing = cardWidth * .72;
+    const spacing = cardWidth * .78;
     visibleCards.forEach((item, position) => {
       const offset = normalizeDistance(position);
       const hiddenCard = Math.abs(offset) >= 2;
-      const scale = offset === 0 ? 1 : .84;
+      const depth = offset === 0 ? 0 : -40;
+      const turn = offset < 0 ? 22 : offset > 0 ? -22 : 0;
+      const scale = offset === 0 ? 1 : .88;
       const shift = offset * spacing;
-      item.element.style.transform = `translateX(calc(-50% + ${shift}px)) translateY(-50%) scale(${scale})`;
-      item.element.style.opacity = hiddenCard ? '0' : offset === 0 ? '1' : '.55';
+      item.element.style.transform = `translateX(calc(-50% + ${shift}px)) translateY(-50%) translateZ(${depth}px) rotateY(${turn}deg) scale(${scale})`;
+      item.element.style.opacity = hiddenCard ? '0' : offset === 0 ? '1' : '.72';
       item.element.style.zIndex = String(hiddenCard ? 1 : offset === 0 ? 20 : 5);
       item.element.style.visibility = hiddenCard ? 'hidden' : 'visible';
       item.element.style.pointerEvents = hiddenCard ? 'none' : 'auto';
@@ -1462,22 +1464,22 @@
     const now = performance.now();
     const elapsed = lastWheelAt ? Math.max(8, now - lastWheelAt) : 16;
     const delta = event.deltaY * (event.deltaMode === 1 ? 24 : event.deltaMode === 2 ? innerHeight : 1);
-    wheelVelocity = wheelVelocity * 0.62 + (delta / elapsed) * 0.38;
+    wheelVelocity = wheelVelocity * 0.7 + (delta / elapsed) * 0.3;
     lastWheelAt = now;
     wheelDelta += delta;
     if (wheelIdleTimer) clearTimeout(wheelIdleTimer);
     wheelIdleTimer = window.setTimeout(() => {
-      const impulse = wheelDelta + wheelVelocity * 42;
+      const impulse = wheelDelta + wheelVelocity * 36;
       wheelDelta = 0;
       wheelVelocity = 0;
       lastWheelAt = 0;
       wheelIdleTimer = 0;
       if (Math.abs(impulse) < 24) return;
       const direction = Math.sign(impulse);
-      const steps = Math.max(1, Math.min(5, Math.round(Math.abs(impulse) / 165)));
+      const steps = Math.max(1, Math.min(2, Math.round(Math.abs(impulse) / 220)));
       moveTo(activeIndex + direction * steps);
       updatePageWheelLock(carouselMotionDuration(visibleCards[activeIndex]?.element) + 450);
-    }, 95);
+    }, 125);
   }, { capture: true, passive: false });
   stage.addEventListener('keydown', (event) => {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
