@@ -101,8 +101,14 @@
         </div>
       </div>
       <div class="cloud-parting" aria-hidden="true">
-        <div class="cloud-parting__bank cloud-parting__bank--left" id="cloudPartingLeft"></div>
-        <div class="cloud-parting__bank cloud-parting__bank--right" id="cloudPartingRight"></div>
+        <div class="cloud-parting__layer cloud-parting__layer--back">
+          <div class="cloud-parting__bank cloud-parting__bank--left" id="cloudPartingBackLeft"></div>
+          <div class="cloud-parting__bank cloud-parting__bank--right" id="cloudPartingBackRight"></div>
+        </div>
+        <div class="cloud-parting__layer cloud-parting__layer--front">
+          <div class="cloud-parting__bank cloud-parting__bank--left" id="cloudPartingFrontLeft"></div>
+          <div class="cloud-parting__bank cloud-parting__bank--right" id="cloudPartingFrontRight"></div>
+        </div>
       </div>
       <div class="snowfall" aria-hidden="true"></div>
       <div class="paris-cinema-scrim" aria-hidden="true"></div>
@@ -110,23 +116,45 @@
         <div class="scene-page-shell" id="scenePages">
           <section class="scene-page scene-page--intro is-active" data-scene-page="0" aria-labelledby="pageIntroTitle">
             <p class="scene-index">01 <span>NEW YORK</span></p>
-            <p class="intro-editorial-meta"><span class="intro-editorial-meta__marker" aria-hidden="true">■</span>ARCHIVE 2026 — VISUAL &amp; MOTION DIRECTOR</p>
             <div class="intro-page-layout">
               <div class="intro-page-title">
-                <p class="scene-kicker">VISUAL DESIGN / MOVING IMAGE</p>
-                <h2 id="pageIntroTitle">FRAME THE RHYTHM</h2>
+                <h2 id="pageIntroTitle" aria-label="FRAME THE RHYTHM">
+                  <svg class="intro-title-svg" viewBox="0 0 1000 150" aria-hidden="true" focusable="false">
+                    <text class="intro-title-svg__stroke" x="500" y="104" text-anchor="middle" textLength="920" lengthAdjust="spacingAndGlyphs">FRAME THE RHYTHM</text>
+                    <text class="intro-title-svg__fill" x="500" y="104" text-anchor="middle" textLength="920" lengthAdjust="spacingAndGlyphs">FRAME THE RHYTHM</text>
+                  </svg>
+                  <span class="visually-hidden">FRAME THE RHYTHM</span>
+                </h2>
+                <div class="intro-title-sparks" aria-hidden="true">
+                  <i></i><i></i><i></i><i></i><i></i><i></i>
+                </div>
               </div>
               <div class="intro-page-note">
                 <p>정지된 그래픽에 움직임을 불어넣어, 기억에 남는 장면을 설계합니다.</p>
-                <span>POSTER&nbsp; · &nbsp;2D GRAPHIC&nbsp; · &nbsp;MOTION&nbsp; · &nbsp;AI FILM</span>
               </div>
             </div>
           </section>
 
           <section class="scene-page scene-page--profile" data-scene-page="1" aria-labelledby="pageProfileTitle" hidden>
             <p class="scene-index">02 <span>OSAKA</span></p>
-            <figure class="profile-portrait" aria-label="프로필 사진">
-              <img src="./assets/profile-photo.jpg" alt="신동준 프로필 사진" loading="lazy" decoding="async">
+            <figure class="profile-portrait">
+              <svg class="profile-portrait__art" viewBox="0 0 1000 1000" role="img" aria-labelledby="profilePortraitTitle">
+                <title id="profilePortraitTitle">신동준 프로필 초상화</title>
+                <defs>
+                  <clipPath id="profilePortraitClip" clipPathUnits="userSpaceOnUse">
+                    <path d="M478 18 C560 4 650 27 724 57 L782 94 L835 83 L891 126 C934 157 944 215 958 268 L978 321 L949 376 C979 432 939 482 960 540 L932 597 C950 653 916 702 887 747 L858 800 L807 837 L767 890 C721 922 674 928 620 965 L559 936 C501 962 449 929 394 944 L335 913 L274 902 L229 861 C176 840 137 794 111 751 L78 696 L65 636 L39 580 L58 520 C31 464 57 412 45 354 L70 300 C56 242 86 193 113 150 L162 114 L207 78 L268 66 C330 37 397 9 478 18 Z"/>
+                  </clipPath>
+                  <linearGradient id="profilePortraitBottomFade" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0.62" stop-color="#fff"/>
+                    <stop offset="0.78" stop-color="#fff" stop-opacity=".92"/>
+                    <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                  </linearGradient>
+                  <mask id="profilePortraitFade" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000">
+                    <rect width="1000" height="1000" fill="url(#profilePortraitBottomFade)"/>
+                  </mask>
+                </defs>
+                <image href="./assets/profile-cutout.png" x="0" y="0" width="1000" height="1000" preserveAspectRatio="xMidYMid meet" clip-path="url(#profilePortraitClip)" mask="url(#profilePortraitFade)"/>
+              </svg>
             </figure>
             <div class="profile-page-layout">
               <header class="profile-page-heading">

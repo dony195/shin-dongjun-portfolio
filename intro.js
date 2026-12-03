@@ -16,8 +16,10 @@
     document.getElementById('cityBackdropCurrent'),
     document.getElementById('cityBackdropNext')
   ];
-  const cloudPartingLeft = document.getElementById('cloudPartingLeft');
-  const cloudPartingRight = document.getElementById('cloudPartingRight');
+  const cloudPartingBackLeft = document.getElementById('cloudPartingBackLeft');
+  const cloudPartingBackRight = document.getElementById('cloudPartingBackRight');
+  const cloudPartingFrontLeft = document.getElementById('cloudPartingFrontLeft');
+  const cloudPartingFrontRight = document.getElementById('cloudPartingFrontRight');
   const sceneLeaveTimers = new WeakMap();
 
   const hello = 'HELLO!';
@@ -85,6 +87,20 @@
   const smoothstep = (start, end, value) => {
     const t = clamp01((value - start) / (end - start));
     return t * t * (3 - 2 * t);
+  };
+  const cubicBezierProgress = (time, x1 = .22, y1 = 1, x2 = .36, y2 = 1) => {
+    const bezier = (t, a, b) => 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t ** 2 * b + t ** 3;
+    let low = 0;
+    let high = 1;
+    let parameter = time;
+    for (let index = 0; index < 12; index += 1) {
+      const x = bezier(parameter, x1, x2);
+      if (Math.abs(x - time) < .00001) break;
+      if (x < time) low = parameter;
+      else high = parameter;
+      parameter = (low + high) / 2;
+    }
+    return bezier(parameter, y1, y2);
   };
   const cityScenes = ['nyc', 'osaka', 'paris', 'zermatt', 'taipei', 'seoul'];
   const cityBackdropImages = [
@@ -324,6 +340,8 @@
       const layer = cityBackdropLayers[layerIndex];
       if (cityBackdropIndices[layerIndex] !== cityIndex) {
         layer.style.backgroundImage = `url("${cityBackdropImages[cityIndex]}")`;
+        layer.style.backgroundSize = '';
+        layer.style.filter = '';
         cityBackdropIndices[layerIndex] = cityIndex;
         layer.classList.remove('is-ken-burns');
         layer.dataset.kenBurnsCity = '';
@@ -410,12 +428,15 @@
     updateCityBackdrop(cityPosition, cityVisibility, progress);
     setCameraVar('--cloud-open', cloudOpen);
     setCameraVar('--cloud-opacity', cloudOpacity);
-    if (cloudPartingLeft) cloudPartingLeft.style.transform = `translate3d(${-110 * cloudOpen}%, 0, 0)`;
-    if (cloudPartingRight) cloudPartingRight.style.transform = `translate3d(${110 * cloudOpen}%, 0, 0)`;
+    if (cloudPartingBackLeft) cloudPartingBackLeft.style.transform = `translate3d(${-112 * cloudOpen}%, ${-3 * cloudOpen}vh, 0) scale(${1 + .18 * cloudOpen})`;
+    if (cloudPartingBackRight) cloudPartingBackRight.style.transform = `translate3d(${112 * cloudOpen}%, ${-3 * cloudOpen}vh, 0) scale(${1 + .18 * cloudOpen})`;
+    if (cloudPartingFrontLeft) cloudPartingFrontLeft.style.transform = `translate3d(${-138 * cloudOpen}%, ${7 * cloudOpen}vh, 0) scale(${1 + .62 * cloudOpen}) rotate(${-4 * cloudOpen}deg)`;
+    if (cloudPartingFrontRight) cloudPartingFrontRight.style.transform = `translate3d(${138 * cloudOpen}%, ${7 * cloudOpen}vh, 0) scale(${1 + .62 * cloudOpen}) rotate(${4 * cloudOpen}deg)`;
     const newYorkBackdrop = cityBackdropLayers.find((layer, index) => layer && cityBackdropIndices[index] === 0);
     if (newYorkBackdrop) {
-      const revealScale = 1.08 - .08 * cloudOpen;
+      const revealScale = 1.22 - .22 * cloudOpen;
       newYorkBackdrop.style.backgroundSize = `${(revealScale * 100).toFixed(2)}% ${(revealScale * 100).toFixed(2)}%`;
+      newYorkBackdrop.style.filter = `blur(${(10 * (1 - cloudOpen)).toFixed(2)}px)`;
     }
     setCameraVar('--space-opacity', space);
     setCameraVar('--space-blur', 10 * (1 - space), 'px');
@@ -445,7 +466,8 @@
   const advanceCamera = (timestamp) => {
     const duration = Math.max(1, cameraTransitionDuration);
     const fraction = clamp01((timestamp - cameraTransitionStartedAt) / duration);
-    const eased = fraction * fraction * (3 - 2 * fraction);
+    const openingDive = cameraMotionDirection > 0 && cameraTransitionFrom < 1 && cameraTarget <= 1;
+    const eased = openingDive ? cubicBezierProgress(fraction) : fraction * fraction * (3 - 2 * fraction);
     cameraProgress = cameraTransitionFrom + (cameraTarget - cameraTransitionFrom) * eased;
     applyCameraProgress(cameraProgress);
     if (fraction < 1) {
@@ -469,11 +491,11 @@
       && ((cameraTransitionFrom < 1 && nextTarget <= 1) || (cameraTransitionFrom >= 6 && nextTarget > 6));
     const jumpDistance = Math.abs(nextTarget - cameraTransitionFrom);
     const navigationDuration = cameraMotionDirection > 0 && cameraTransitionFrom < 1
-      ? 1180 + Math.max(0, jumpDistance - 1) * 170
+      ? 1300 + Math.max(0, jumpDistance - 1) * 170
       : 560 + Math.max(0, jumpDistance - 1) * 160;
     cameraTransitionDuration = reducedMotion.matches ? 1 : options.direct
       ? Math.min(1800, navigationDuration)
-      : gradualSkyTravel ? 1180 : cameraMotionDirection > 0 ? 560 : 420;
+      : gradualSkyTravel ? 1300 : cameraMotionDirection > 0 ? 560 : 420;
     if (!cameraFrame && cameraProgress !== cameraTarget) {
       cameraFrame = window.requestAnimationFrame(advanceCamera);
     }
