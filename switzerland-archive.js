@@ -608,7 +608,7 @@
       const offset = normalizeDistance(position);
       const hiddenCard = Math.abs(offset) >= 2;
       const depth = offset === 0 ? 0 : -130;
-      const turn = offset < 0 ? 28 : offset > 0 ? -28 : 0;
+      const turn = offset < 0 ? -26 : offset > 0 ? 26 : 0;
       const scale = offset === 0 ? 1 : .84;
       const shift = offset * spacing;
       item.element.style.transform = `translateX(calc(-50% + ${shift}px)) translateY(-50%) translateZ(${depth}px) rotateY(${turn}deg) scale(${scale})`;
