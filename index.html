@@ -14,6 +14,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="./bgm.js" defer></script>
   <script src="./intro.js" defer></script>
+  <script src="./intro-effects.js" defer></script>
   <script src="./youtube-utils.js" defer></script>
   <script src="./paris-switzerland.js" defer></script>
   <script src="./switzerland-archive.js" defer></script>
@@ -125,9 +126,7 @@
                   </svg>
                   <span class="visually-hidden">FRAME THE RHYTHM</span>
                 </h2>
-                <div class="intro-title-sparks" aria-hidden="true">
-                  <i></i><i></i><i></i><i></i><i></i><i></i>
-                </div>
+                <canvas class="intro-title-canvas" aria-hidden="true"></canvas>
               </div>
               <div class="intro-page-note">
                 <p>정지된 그래픽에 움직임을 불어넣어, 기억에 남는 장면을 설계합니다.</p>
@@ -153,6 +152,7 @@
                     <rect width="1000" height="1000" fill="url(#profilePortraitBottomFade)"/>
                   </mask>
                 </defs>
+                <path class="profile-portrait__backdrop" d="M478 18 C560 4 650 27 724 57 L782 94 L835 83 L891 126 C934 157 944 215 958 268 L978 321 L949 376 C979 432 939 482 960 540 L932 597 C950 653 916 702 887 747 L858 800 L807 837 L767 890 C721 922 674 928 620 965 L559 936 C501 962 449 929 394 944 L335 913 L274 902 L229 861 C176 840 137 794 111 751 L78 696 L65 636 L39 580 L58 520 C31 464 57 412 45 354 L70 300 C56 242 86 193 113 150 L162 114 L207 78 L268 66 C330 37 397 9 478 18 Z"/>
                 <image href="./assets/profile-cutout.png" x="0" y="0" width="1000" height="1000" preserveAspectRatio="xMidYMid meet" clip-path="url(#profilePortraitClip)" mask="url(#profilePortraitFade)"/>
               </svg>
             </figure>

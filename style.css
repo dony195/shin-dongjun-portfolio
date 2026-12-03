@@ -258,8 +258,8 @@ body.intro-complete .space-tracers i { animation: meteor-fall var(--flight-time)
   margin: 0;
   color: transparent;
   background-color: #d9dce5;
-  background-image: linear-gradient(rgba(6,8,14,.03), rgba(6,8,14,.12)), url("./assets/profile-portrait-source.png");
-  background-position: center 50%;
+  background-image: linear-gradient(rgba(6,8,14,.03), rgba(6,8,14,.12)), url("./assets/intro-mask-photo.jpg");
+  background-position: center 78%;
   background-size: cover;
   background-clip: text;
   -webkit-background-clip: text;
@@ -2544,6 +2544,7 @@ body a:focus-visible, body button:focus-visible, body [role="button"]:focus-visi
   pointer-events: none;
   transition: none;
 }
+.cloud-parting.is-open { opacity: 0 !important; visibility: hidden; }
 .cloud-parting__layer {
   position: absolute;
   inset: 0;
@@ -2612,6 +2613,7 @@ body a:focus-visible, body button:focus-visible, body [role="button"]:focus-visi
   line-height: 1;
   text-shadow: 0 4px 24px rgba(0,0,0,.75);
 }
+.scene-page--intro .intro-page-title h2 { position: relative; z-index: 1; }
 .intro-title-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .intro-title-svg__stroke,
 .intro-title-svg__fill {
@@ -2627,29 +2629,20 @@ body a:focus-visible, body button:focus-visible, body [role="button"]:focus-visi
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 5200;
-  stroke-dashoffset: 0;
-  filter: drop-shadow(0 0 12px var(--accent)) drop-shadow(0 0 24px rgba(255,190,70,.4));
+  stroke-dashoffset: 5200;
+  opacity: 0;
+  filter: none;
 }
 .intro-title-svg__fill { fill: #fff; fill-opacity: 1; }
-.intro-title-sparks { position: absolute; inset: 0; pointer-events: none; }
-.intro-title-sparks i {
+.intro-title-canvas {
   position: absolute;
-  top: 50%;
-  left: var(--spark-x, 50%);
-  width: var(--spark-size, 4px);
-  height: var(--spark-size, 4px);
-  border-radius: 50%;
-  background: #ffd58b;
-  box-shadow: 0 0 9px 3px var(--accent-glow), 0 0 18px rgba(255,207,118,.65);
-  opacity: 0;
-  transform: translate3d(0,0,0) scale(.1);
+  z-index: 2;
+  inset: -10% -1%;
+  width: 102%;
+  height: 120%;
+  overflow: visible;
+  pointer-events: none;
 }
-.intro-title-sparks i:nth-child(1) { --spark-x: 18%; --spark-size: 3px; --spark-x-drift: -13px; --spark-y-drift: -15px; }
-.intro-title-sparks i:nth-child(2) { --spark-x: 33%; --spark-size: 5px; --spark-x-drift: 9px; --spark-y-drift: -21px; }
-.intro-title-sparks i:nth-child(3) { --spark-x: 48%; --spark-size: 3px; --spark-x-drift: -3px; --spark-y-drift: -24px; }
-.intro-title-sparks i:nth-child(4) { --spark-x: 64%; --spark-size: 4px; --spark-x-drift: 15px; --spark-y-drift: -17px; }
-.intro-title-sparks i:nth-child(5) { --spark-x: 79%; --spark-size: 3px; --spark-x-drift: -12px; --spark-y-drift: -11px; }
-.intro-title-sparks i:nth-child(6) { --spark-x: 89%; --spark-size: 4px; --spark-x-drift: 12px; --spark-y-drift: -19px; }
 .intro-page-note { width: min(720px, calc(100vw - 48px)); max-width: 720px; padding: 0; }
 .scene-page--intro .intro-page-note p {
   margin: 0;
@@ -2672,41 +2665,28 @@ body a:focus-visible, body button:focus-visible, body [role="button"]:focus-visi
   border: 0;
 }
 @keyframes spark-stroke-write {
-  0% { stroke-dashoffset: 5200; opacity: .25; }
-  70% { opacity: 1; }
-  100% { stroke-dashoffset: 0; opacity: .88; }
+  0% { stroke-dashoffset: 5200; opacity: 0; filter: drop-shadow(0 0 2px var(--accent)); }
+  8% { opacity: 1; }
+  82% { stroke-dashoffset: 0; opacity: 1; filter: drop-shadow(0 0 10px var(--accent)) drop-shadow(0 0 22px rgba(255,184,0,.7)); }
+  100% { stroke-dashoffset: 0; opacity: 0; filter: none; }
 }
 @keyframes spark-fill-reveal {
   from { fill-opacity: 0; filter: blur(5px); }
   to { fill-opacity: 1; filter: blur(0); }
-}
-@keyframes spark-particle-burst {
-  0% { opacity: 0; transform: translate3d(0,0,0) scale(.1); }
-  28% { opacity: 1; transform: translate3d(0,0,0) scale(1); }
-  100% { opacity: 0; transform: translate3d(var(--spark-x-drift),var(--spark-y-drift),0) scale(.15); }
 }
 @keyframes intro-copy-settle {
   from { opacity: 0; filter: blur(4px); transform: translate3d(0,16px,0); }
   to { opacity: 1; filter: blur(0); transform: translate3d(0,0,0); }
 }
 body.new-york-title-sequence .intro-title-svg__stroke {
-  animation: spark-stroke-write .9s cubic-bezier(.22,1,.36,1) both;
+  animation: spark-stroke-write 1.1s cubic-bezier(.22,1,.36,1) both;
 }
 body.new-york-title-sequence .intro-title-svg__fill {
-  animation: spark-fill-reveal .5s ease-out .7s both;
+  animation: spark-fill-reveal .6s ease-out .8s both;
 }
-body.new-york-title-sequence .intro-title-sparks i {
-  animation: spark-particle-burst .72s cubic-bezier(.22,1,.36,1) both;
-}
-body.new-york-title-sequence .intro-title-sparks i:nth-child(1) { animation-delay: .08s; }
-body.new-york-title-sequence .intro-title-sparks i:nth-child(2) { animation-delay: .22s; }
-body.new-york-title-sequence .intro-title-sparks i:nth-child(3) { animation-delay: .36s; }
-body.new-york-title-sequence .intro-title-sparks i:nth-child(4) { animation-delay: .5s; }
-body.new-york-title-sequence .intro-title-sparks i:nth-child(5) { animation-delay: .64s; }
-body.new-york-title-sequence .intro-title-sparks i:nth-child(6) { animation-delay: .75s; }
 body.new-york-title-sequence .scene-page--intro.is-active .intro-page-title h2 { animation: none; }
 body.new-york-title-sequence .scene-page--intro .intro-page-note p {
-  animation: intro-copy-settle .55s cubic-bezier(.22,1,.36,1) 1.1s both;
+  animation: intro-copy-settle .45s cubic-bezier(.22,1,.36,1) 1.2s both;
 }
 body.new-york-title-mode .portfolio-window {
   border: 0;
@@ -2737,6 +2717,7 @@ body.new-york-title-mode .portfolio-window {
 }
 .profile-portrait::before { content: none; }
 .profile-portrait__art { display: block; width: 100%; height: 100%; overflow: visible; }
+.profile-portrait__backdrop { fill: rgba(255,255,255,.14); filter: blur(1.5px); }
 .profile-portrait image { filter: saturate(.92) contrast(1.035); }
 .scene-page--profile.is-active .profile-portrait { animation: portrait-drift-in .9s cubic-bezier(.22,1,.36,1) .18s both; }
 @keyframes portrait-drift-in {
@@ -2756,7 +2737,6 @@ body.new-york-title-mode .portfolio-window {
 @media (prefers-reduced-motion: reduce) {
   body.new-york-title-sequence .intro-title-svg__stroke,
   body.new-york-title-sequence .intro-title-svg__fill,
-  body.new-york-title-sequence .intro-title-sparks i,
   body.new-york-title-sequence .scene-page--intro .intro-page-note p,
   .scene-page--profile.is-active .profile-portrait { animation: none !important; }
   .intro-title-svg__stroke { stroke-dashoffset: 0; }

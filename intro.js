@@ -20,6 +20,7 @@
   const cloudPartingBackRight = document.getElementById('cloudPartingBackRight');
   const cloudPartingFrontLeft = document.getElementById('cloudPartingFrontLeft');
   const cloudPartingFrontRight = document.getElementById('cloudPartingFrontRight');
+  const cloudParting = document.querySelector('.cloud-parting');
   const sceneLeaveTimers = new WeakMap();
 
   const hello = 'HELLO!';
@@ -376,6 +377,7 @@
     const cityVisibility = smoothstep(.76, .99, progress) * (1 - ascent);
     const cloudOpen = smoothstep(.76, 1, progress);
     const cloudOpacity = smoothstep(.55, .7, progress) * (1 - smoothstep(1, 1.12, progress));
+    cloudParting?.classList.toggle('is-open', cloudOpen >= .999);
     const space = Math.max(1 - smoothstep(.02, .92, progress), smoothstep(6.08, 7, progress));
     const snow = smoothstep(.035, .3, progress) * (1 - smoothstep(6.05, 6.92, progress)) * .96;
     const cityPosition = cityPositionAt(progress);
