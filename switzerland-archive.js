@@ -607,9 +607,9 @@
     visibleCards.forEach((item, position) => {
       const offset = normalizeDistance(position);
       const hiddenCard = Math.abs(offset) >= 2;
-      const depth = -80;
-      const turn = offset < 0 ? 46 : offset > 0 ? -46 : 0;
-      const scale = offset === 0 ? .95 : 1;
+      const depth = -180;
+      const turn = offset < 0 ? 42 : offset > 0 ? -42 : 0;
+      const scale = .84;
       const shift = offset * spacing;
       item.element.style.transform = `translateX(calc(-50% + ${shift}px)) translateY(-50%) translateZ(${depth}px) rotateY(${turn}deg) scale(${scale})`;
       item.element.style.transformOrigin = offset < 0 ? 'right center' : offset > 0 ? 'left center' : 'center center';

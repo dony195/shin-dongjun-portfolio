@@ -3200,7 +3200,7 @@ body.cinema-scroll-cue-visible .intro-scroll-cue { animation: scroll-cue-arrive 
 .scene-page--archive .swiss-project:not(.is-active) .swiss-project__media video,
 .scene-page--archive .swiss-project:not(.is-active) .swiss-project__image { opacity: 1; }
 .scene-page--archive .swiss-coverflow {
-  perspective: 900px;
+  perspective: 1150px;
   perspective-origin: 50% 48%;
   transform-style: preserve-3d;
 }
