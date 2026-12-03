@@ -558,7 +558,10 @@
       if (suppressNextClick) { suppressNextClick = false; return; }
       const index = visibleCards.indexOf(item);
       if (index < 0) return;
-      if (index !== activeIndex) moveTo(index);
+      const offset = normalizeDistance(index);
+      if (offset === -1) moveTo(activeIndex - 1);
+      else if (offset === 1) moveTo(activeIndex + 1);
+      else if (offset !== 0) moveTo(index);
       else openDetails(project, card);
     });
     video?.addEventListener('timeupdate', () => {
@@ -600,13 +603,13 @@
     const cardWidth = innerWidth <= 768
       ? Math.min(innerWidth * .76, 560, Math.max(0, innerWidth - 40))
       : Math.max(280, Math.min(stage.clientWidth * .38, 540));
-    const spacing = cardWidth * .9;
+    const spacing = cardWidth * .76;
     visibleCards.forEach((item, position) => {
       const offset = normalizeDistance(position);
       const hiddenCard = Math.abs(offset) >= 2;
-      const depth = offset === 0 ? 0 : -60;
-      const turn = offset < 0 ? 24 : offset > 0 ? -24 : 0;
-      const scale = offset === 0 ? 1 : .86;
+      const depth = offset === 0 ? -20 : 90;
+      const turn = offset < 0 ? 38 : offset > 0 ? -38 : 0;
+      const scale = 1;
       const shift = offset * spacing;
       item.element.style.transform = `translateX(calc(-50% + ${shift}px)) translateY(-50%) translateZ(${depth}px) rotateY(${turn}deg) scale(${scale})`;
       item.element.style.opacity = hiddenCard ? '0' : offset === 0 ? '1' : '.72';
