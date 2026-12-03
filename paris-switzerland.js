@@ -28,12 +28,16 @@
     let previewStarting = false;
     let previewToken = 0;
     let playbackBlocked = false;
+    let adminButton = null;
     let adminDialog = null;
     let adminFields = [];
+    let fillAdminFields = () => {};
     let toastTimer = 0;
     let toastHideTimer = 0;
 
     const isParisActive = () => !section.hidden && section.classList.contains('is-active');
+    const isParisAdmin = () => new URLSearchParams(window.location.search).get('admin') === 'true'
+      && window.PortfolioArchiveAdmin?.isAdmin?.() === true;
 
     const paintPrompt = (playing) => {
       showcase.classList.toggle('is-previewing', playing);
@@ -208,62 +212,6 @@
       });
     });
 
-    const adminButton = document.createElement('button');
-    adminButton.type = 'button';
-    adminButton.className = 'paris-admin-config-button';
-    adminButton.textContent = '[ 대표작 트랙 관리 ]';
-    adminButton.hidden = true;
-    section.append(adminButton);
-    adminDialog = document.createElement('dialog');
-    adminDialog.className = 'paris-admin-dialog';
-    adminDialog.innerHTML = '<form class="paris-admin-form" data-paris-admin-form><header><p>PARIS SHOWCASE ADMIN</p><h2>대표작 트랙 관리</h2></header><div class="paris-admin-track-list" data-paris-admin-tracks></div><p class="paris-admin-error" data-paris-admin-error role="status" aria-live="polite"></p><footer><button type="button" data-paris-admin-cancel>취소</button><button type="submit">저장</button></footer></form>';
-    document.body.append(adminDialog);
-    const adminForm = adminDialog.querySelector('[data-paris-admin-form]');
-    const adminError = adminDialog.querySelector('[data-paris-admin-error]');
-    const adminTrackList = adminDialog.querySelector('[data-paris-admin-tracks]');
-    adminFields = projects.map((project, index) => {
-      const group = document.createElement('fieldset');
-      const legend = document.createElement('legend');
-      legend.textContent = `${project.number} · ${project.trackLabel}`;
-      const makeField = (labelText, tagName, key) => {
-        const label = document.createElement('label');
-        label.textContent = labelText;
-        const input = document.createElement(tagName);
-        input.name = `${key}-${index}`;
-        if (tagName === 'input') {
-          input.type = key === 'youtubeUrl' ? 'url' : key === 'previewFile' ? 'file' : 'text';
-          if (key === 'youtubeUrl') input.placeholder = 'https://youtu.be/…';
-          if (key === 'previewFile') input.accept = '.mp4,video/mp4';
-        }
-        if (key === 'youtubeUrl') input.inputMode = 'url';
-        label.append(input);
-        return input;
-      };
-      const title = makeField('트랙 제목', 'input', 'title');
-      title.required = true;
-      const subtitle = makeField('카테고리 / 서브 라벨', 'input', 'subtitle');
-      const description = makeField('설명 문구', 'textarea', 'description');
-      description.rows = 2;
-      const previewFile = makeField('5초 미리보기 영상 (.mp4)', 'input', 'previewFile');
-      const previewStatus = document.createElement('small');
-      previewStatus.className = 'paris-admin-preview-status';
-      const youtubeUrl = makeField('풀버전 YouTube URL', 'input', 'youtubeUrl');
-      group.append(legend, title.parentElement, subtitle.parentElement, description.parentElement, previewFile.parentElement, previewStatus, youtubeUrl.parentElement);
-      adminTrackList.append(group);
-      previewFile.addEventListener('change', () => {
-        const file = previewFile.files?.[0];
-        previewStatus.textContent = file ? `${file.name} · 저장 시 클라우드에 업로드` : (projects[index].previewUrl ? '저장된 미리보기 영상이 있습니다.' : '미리보기 영상이 등록되지 않았습니다.');
-      });
-      return { title, subtitle, description, previewFile, previewStatus, youtubeUrl };
-    });
-    const fillAdminFields = () => adminFields.forEach((fields, index) => {
-      fields.title.value = projects[index].title;
-      fields.subtitle.value = projects[index].subtitle;
-      fields.description.value = projects[index].description;
-      fields.previewFile.value = '';
-      fields.previewStatus.textContent = projects[index].previewUrl ? '저장된 미리보기 영상이 있습니다.' : '미리보기 영상이 등록되지 않았습니다.';
-      fields.youtubeUrl.value = projects[index].youtubeUrl || '';
-    });
     const applyTrackConfig = (configs) => {
       if (!Array.isArray(configs) || !configs.length) return;
       let changed = false;
@@ -288,51 +236,120 @@
       fillAdminFields();
       selectProject(activeProject, true, document.documentElement.classList.contains('portfolio-data-loading'));
     };
-    const updateAdminButton = () => {
-      adminButton.hidden = !window.PortfolioArchiveAdmin?.isAdmin?.();
+    const mountAdminInterface = () => {
+      if (!isParisAdmin() || adminButton || adminDialog) return;
+      adminButton = document.createElement('button');
+      adminButton.type = 'button';
+      adminButton.className = 'paris-admin-config-button';
+      adminButton.textContent = '[ 대표작 트랙 관리 ]';
+      section.append(adminButton);
+      adminDialog = document.createElement('dialog');
+      adminDialog.className = 'paris-admin-dialog';
+      adminDialog.innerHTML = '<form class="paris-admin-form" data-paris-admin-form><header><p>PARIS SHOWCASE ADMIN</p><h2>대표작 트랙 관리</h2></header><div class="paris-admin-track-list" data-paris-admin-tracks></div><p class="paris-admin-error" data-paris-admin-error role="status" aria-live="polite"></p><footer><button type="button" data-paris-admin-cancel>취소</button><button type="submit">저장</button></footer></form>';
+      document.body.append(adminDialog);
+      const adminForm = adminDialog.querySelector('[data-paris-admin-form]');
+      const adminError = adminDialog.querySelector('[data-paris-admin-error]');
+      const adminTrackList = adminDialog.querySelector('[data-paris-admin-tracks]');
+      adminFields = projects.map((project, index) => {
+        const group = document.createElement('fieldset');
+        const legend = document.createElement('legend');
+        legend.textContent = `${project.number} · ${project.trackLabel}`;
+        const makeField = (labelText, tagName, key) => {
+          const label = document.createElement('label');
+          label.textContent = labelText;
+          const input = document.createElement(tagName);
+          input.name = `${key}-${index}`;
+          if (tagName === 'input') {
+            input.type = key === 'youtubeUrl' ? 'url' : key === 'previewFile' ? 'file' : 'text';
+            if (key === 'youtubeUrl') input.placeholder = 'https://youtu.be/…';
+            if (key === 'previewFile') input.accept = '.mp4,video/mp4';
+          }
+          if (key === 'youtubeUrl') input.inputMode = 'url';
+          label.append(input);
+          return input;
+        };
+        const title = makeField('트랙 제목', 'input', 'title');
+        title.required = true;
+        const subtitle = makeField('카테고리 / 서브 라벨', 'input', 'subtitle');
+        const description = makeField('설명 문구', 'textarea', 'description');
+        description.rows = 2;
+        const previewFile = makeField('5초 미리보기 영상 (.mp4)', 'input', 'previewFile');
+        const previewStatus = document.createElement('small');
+        previewStatus.className = 'paris-admin-preview-status';
+        const youtubeUrl = makeField('풀버전 YouTube URL', 'input', 'youtubeUrl');
+        group.append(legend, title.parentElement, subtitle.parentElement, description.parentElement, previewFile.parentElement, previewStatus, youtubeUrl.parentElement);
+        adminTrackList.append(group);
+        previewFile.addEventListener('change', () => {
+          const file = previewFile.files?.[0];
+          previewStatus.textContent = file ? `${file.name} · 저장 시 클라우드에 업로드` : (projects[index].previewUrl ? '저장된 미리보기 영상이 있습니다.' : '미리보기 영상이 등록되지 않았습니다.');
+        });
+        return { title, subtitle, description, previewFile, previewStatus, youtubeUrl };
+      });
+      fillAdminFields = () => adminFields.forEach((fields, index) => {
+        fields.title.value = projects[index].title;
+        fields.subtitle.value = projects[index].subtitle;
+        fields.description.value = projects[index].description;
+        fields.previewFile.value = '';
+        fields.previewStatus.textContent = projects[index].previewUrl ? '저장된 미리보기 영상이 있습니다.' : '미리보기 영상이 등록되지 않았습니다.';
+        fields.youtubeUrl.value = projects[index].youtubeUrl || '';
+      });
+      adminButton.addEventListener('click', () => {
+        if (!isParisAdmin()) return;
+        fillAdminFields();
+        adminError.textContent = '';
+        adminDialog.showModal();
+      });
+      adminDialog.querySelector('[data-paris-admin-cancel]').addEventListener('click', () => adminDialog.close());
+      adminDialog.addEventListener('click', (event) => { if (event.target === adminDialog) adminDialog.close(); });
+      adminForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        adminError.textContent = '';
+        const save = adminForm.querySelector('[type="submit"]');
+        save.disabled = true;
+        try {
+          const api = window.PortfolioArchiveAdmin;
+          if (!isParisAdmin() || !api?.isAdmin?.()) throw new Error('주소에 ?admin=true를 포함하고 Supabase 관리자 로그인을 완료해 주세요.');
+          const updated = projects.map((project, index) => ({
+            ...project,
+            title: adminFields[index].title.value.trim(),
+            subtitle: adminFields[index].subtitle.value.trim(),
+            description: adminFields[index].description.value.trim(),
+            youtubeUrl: adminFields[index].youtubeUrl.value.trim()
+          }));
+          for (const project of updated) {
+            if (!project.title) throw new Error('각 트랙의 제목을 입력해 주세요.');
+            if (project.youtubeUrl && !window.PortfolioYouTube?.parse(project.youtubeUrl)) throw new Error('YouTube 링크 형식을 확인해 주세요.');
+          }
+          for (let index = 0; index < updated.length; index += 1) {
+            const file = adminFields[index].previewFile.files?.[0];
+            if (!file) continue;
+            if (!/\.mp4$/i.test(file.name) || (file.type && file.type !== 'video/mp4')) throw new Error('미리보기 영상은 MP4 파일로 선택해 주세요.');
+            adminError.textContent = `${updated[index].number} 트랙 미리보기 영상을 업로드하고 있습니다…`;
+            const asset = await api.uploadParisPreview(file, index);
+            updated[index].previewUrl = asset.previewUrl;
+            updated[index].previewStoragePath = asset.previewStoragePath;
+          }
+          adminError.textContent = '트랙 정보를 저장하고 있습니다…';
+          await api.saveParisTracks(updated);
+          adminDialog.close();
+        } catch (error) {
+          adminError.textContent = error.message || '저장하지 못했습니다.';
+        } finally { save.disabled = false; }
+      });
     };
-    adminButton.addEventListener('click', () => {
-      fillAdminFields();
-      adminError.textContent = '';
-      adminDialog.showModal();
-    });
-    adminDialog.querySelector('[data-paris-admin-cancel]').addEventListener('click', () => adminDialog.close());
-    adminDialog.addEventListener('click', (event) => { if (event.target === adminDialog) adminDialog.close(); });
-    adminForm.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      adminError.textContent = '';
-      const save = adminForm.querySelector('[type="submit"]');
-      save.disabled = true;
-      try {
-        const api = window.PortfolioArchiveAdmin;
-        if (!api?.isAdmin?.()) throw new Error('Supabase 관리자 로그인이 필요합니다.');
-        const updated = projects.map((project, index) => ({
-          ...project,
-          title: adminFields[index].title.value.trim(),
-          subtitle: adminFields[index].subtitle.value.trim(),
-          description: adminFields[index].description.value.trim(),
-          youtubeUrl: adminFields[index].youtubeUrl.value.trim()
-        }));
-        for (const project of updated) {
-          if (!project.title) throw new Error('각 트랙의 제목을 입력해 주세요.');
-          if (project.youtubeUrl && !window.PortfolioYouTube?.parse(project.youtubeUrl)) throw new Error('YouTube 링크 형식을 확인해 주세요.');
-        }
-        for (let index = 0; index < updated.length; index += 1) {
-          const file = adminFields[index].previewFile.files?.[0];
-          if (!file) continue;
-          if (!/\.mp4$/i.test(file.name) || (file.type && file.type !== 'video/mp4')) throw new Error('미리보기 영상은 MP4 파일로 선택해 주세요.');
-          adminError.textContent = `${updated[index].number} 트랙 미리보기 영상을 업로드하고 있습니다…`;
-          const asset = await api.uploadParisPreview(file, index);
-          updated[index].previewUrl = asset.previewUrl;
-          updated[index].previewStoragePath = asset.previewStoragePath;
-        }
-        adminError.textContent = '트랙 정보를 저장하고 있습니다…';
-        await api.saveParisTracks(updated);
-        adminDialog.close();
-      } catch (error) {
-        adminError.textContent = error.message || '저장하지 못했습니다.';
-      } finally { save.disabled = false; }
-    });
+    const updateAdminButton = () => {
+      if (isParisAdmin()) {
+        mountAdminInterface();
+      } else {
+        adminDialog?.close();
+        adminButton?.remove();
+        adminDialog?.remove();
+        adminButton = null;
+        adminDialog = null;
+        adminFields = [];
+        fillAdminFields = () => {};
+      }
+    };
     window.addEventListener('portfolio:admin-state', updateAdminButton);
     window.addEventListener('portfolio:archive-ready', updateAdminButton);
     window.addEventListener('portfolio:paris-tracks-loaded', (event) => applyTrackConfig(event.detail));

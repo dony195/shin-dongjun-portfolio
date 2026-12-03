@@ -2552,3 +2552,83 @@ body a:focus-visible, body button:focus-visible, body [role="button"]:focus-visi
 @media (max-width: 760px) {
   .archive-project-output-editor { grid-template-columns: 1fr; }
 }
+
+/* Keep Paris titles and supporting copy in isolated, responsive grid columns. */
+.scene-page--featured .paris-project-copy {
+  display: grid;
+  grid-template-areas:
+    "number role"
+    "title description"
+    "title category";
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  align-items: end;
+  align-content: end;
+  column-gap: clamp(12px, 3vw, 36px);
+  row-gap: 8px;
+  min-width: 0;
+}
+.scene-page--featured .paris-project-number {
+  grid-area: number;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.scene-page--featured .paris-project-copy h2 {
+  grid-area: title;
+  align-self: end;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  font-size: clamp(26px, 2.8vw, 44px);
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.scene-page--featured .paris-project-role {
+  grid-area: role;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.scene-page--featured .paris-project-description {
+  grid-area: description;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.scene-page--featured .paris-project-category {
+  grid-area: category;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+@media (max-width: 760px) {
+  .scene-page--featured .paris-project-copy {
+    width: calc(100vw - 32px);
+    max-width: calc(100vw - 32px);
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    column-gap: 12px;
+    row-gap: 5px;
+  }
+  .scene-page--featured .paris-project-role { font-size: 10px; }
+  .scene-page--featured .paris-project-description { font-size: 11px; }
+  .scene-page--featured .paris-project-category { display: block; font-size: 8px; }
+}
+@media (max-width: 400px) {
+  .scene-page--featured .paris-project-copy { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); column-gap: 9px; }
+  .scene-page--featured .paris-project-copy h2 { font-size: 26px; }
+  .scene-page--featured .paris-project-role { font-size: 9px; }
+  .scene-page--featured .paris-project-description { font-size: 10px; }
+  .scene-page--featured .paris-project-category { display: block; font-size: 7px; }
+}
