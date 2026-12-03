@@ -48,11 +48,20 @@
     updateFromArchive().catch((error) => console.warn('[HACHI] 상세페이지 작업물을 불러오지 못했습니다.', error));
   };
 
+  const scrollProductPageFromImage = (event) => {
+    if (specimen.dataset.activePhase !== '2' || event.target !== image) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const multiplier = event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? viewer.clientHeight : 1;
+    viewer.scrollTop += event.deltaY * multiplier;
+  };
+
   image.addEventListener('error', () => {
     if (image.src.endsWith('hachi-product-page.svg')) return;
     currentSource = '';
     image.src = fallback;
   });
+  window.addEventListener('wheel', scrollProductPageFromImage, { capture: true, passive: false });
   document.querySelectorAll('[data-brand-phase="2"]').forEach((button) => button.addEventListener('click', showProductPage));
   window.addEventListener('portfolio:archive-ready', updateFromArchive);
   if (!document.documentElement.classList.contains('portfolio-data-loading')) updateFromArchive();

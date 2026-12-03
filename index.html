@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Great+Vibes&family=Manrope:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@600;700&family=Manrope:wght@300;400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="./bgm.js" defer></script>
@@ -141,8 +141,9 @@
               <svg class="profile-portrait__art" viewBox="0 0 1000 1000" role="img" aria-labelledby="profilePortraitTitle">
                 <title id="profilePortraitTitle">신동준 프로필 초상화</title>
                 <defs>
+                  <path id="profileMirrorShape" d="M548 26 C674 7 817 62 872 188 C929 318 928 466 906 610 C887 739 832 861 746 928 C668 989 554 986 474 954 C396 922 352 857 342 784 C334 730 354 696 329 652 C302 605 262 583 244 529 C218 451 241 368 290 309 C329 262 354 242 347 194 C336 117 410 44 548 26 Z"/>
                   <clipPath id="profilePortraitClip" clipPathUnits="userSpaceOnUse">
-                    <path d="M520 18 C694 7 859 90 930 244 C1011 421 945 636 827 810 C720 967 520 1022 327 954 C150 892 44 733 42 547 C40 379 105 220 246 105 C324 42 418 20 520 18 Z"/>
+                    <use href="#profileMirrorShape"/>
                   </clipPath>
                   <linearGradient id="profileMirrorGlass" x1="0" y1="0" x2="1" y2="1">
                     <stop offset="0" stop-color="#fff" stop-opacity=".28"/>
@@ -164,9 +165,9 @@
                     <rect width="1000" height="1000" fill="url(#profilePortraitBottomFade)"/>
                   </mask>
                 </defs>
-                <path class="profile-portrait__backdrop" d="M520 18 C694 7 859 90 930 244 C1011 421 945 636 827 810 C720 967 520 1022 327 954 C150 892 44 733 42 547 C40 379 105 220 246 105 C324 42 418 20 520 18 Z"/>
+                <use class="profile-portrait__backdrop" href="#profileMirrorShape"/>
                 <image href="./assets/profile-cutout.png" x="0" y="0" width="1000" height="1000" preserveAspectRatio="xMidYMid meet" clip-path="url(#profilePortraitClip)" mask="url(#profilePortraitFade)"/>
-                <path class="profile-portrait__reflection" d="M520 18 C694 7 859 90 930 244 C1011 421 945 636 827 810 C720 967 520 1022 327 954 C150 892 44 733 42 547 C40 379 105 220 246 105 C324 42 418 20 520 18 Z" clip-path="url(#profilePortraitClip)"/>
+                <use class="profile-portrait__reflection" href="#profileMirrorShape" clip-path="url(#profilePortraitClip)"/>
               </svg>
             </figure>
             <div class="profile-page-layout">
@@ -175,7 +176,7 @@
                 <h2 id="pageProfileTitle">PROFILE</h2>
                 <p class="profile-page-sub-label">VISUAL DESIGN STUDENT</p>
               </header>
-              <p class="profile-statement">이미지와 글자, 사물 사이의 관계를 관찰하며 그래픽 디자인과 영상 제작을 공부하고 있습니다.</p>
+              <p class="profile-statement">만나서 반갑습니다!</p>
               <div class="profile-page-columns">
                 <div class="profile-page-identity">
                   <p class="scene-kicker">NAME</p>
@@ -268,7 +269,6 @@
               <div class="hachi-specimen" data-active-phase="0" role="group" aria-label="HACHI 브랜드 프로젝트 이미지와 설명">
                 <img class="hachi-logo-image" src="./assets/hachi.png" alt="HACHI 브랜드 로고와 무한을 뜻하는 기호">
                 <div class="hachi-product-viewer" id="hachiProductViewer" aria-label="HACHI 상세페이지 스크롤 뷰어">
-                  <div class="hachi-product-viewer__bar"><span>HACHI / PRODUCT PAGE</span><small>SCROLL TO EXPLORE</small></div>
                   <img class="hachi-product-image" id="hachiProductPageImage" src="./assets/hachi-product-page.svg" alt="HACHI 제품 상세페이지" loading="lazy">
                 </div>
                 <div class="hachi-planning-note" aria-live="polite">

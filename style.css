@@ -2254,9 +2254,8 @@ body.clean-view-preview .audio-dock { opacity: .08 !important; transition: opaci
   .contact-details a { gap: 5px; column-gap: 5px; }
 }
 
-.hachi-product-viewer { position: absolute; z-index: 6; inset: 0; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; border: 1px solid rgba(255,255,255,.52); background: rgba(249,249,247,.97); color: #17191c; opacity: 0; visibility: hidden; transform: translateY(12px) scale(.985); transition: opacity .35s ease, transform .45s cubic-bezier(.2,.72,.18,1), visibility .35s; scrollbar-width: thin; scrollbar-color: rgba(20,24,30,.35) transparent; }
-.hachi-product-viewer__bar { position: sticky; z-index: 2; top: 0; display: flex; min-height: 27px; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px; border-bottom: 1px solid rgba(20,24,30,.1); background: rgba(249,249,247,.9); color: rgba(20,24,30,.72); font: 500 7px/1 var(--mono); letter-spacing: .1em; backdrop-filter: blur(10px); }
-.hachi-product-viewer__bar small { color: rgba(20,24,30,.46); font: inherit; }
+.hachi-product-viewer { position: absolute; z-index: 6; inset: 0; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; border: 0; background: transparent; color: #17191c; opacity: 0; visibility: hidden; transform: translateY(12px) scale(.985); transition: opacity .35s ease, transform .45s cubic-bezier(.2,.72,.18,1), visibility .35s; scrollbar-width: none; }
+.hachi-product-viewer::-webkit-scrollbar { display: none; }
 .hachi-product-image { display: block; width: 100%; height: auto; max-width: none; max-height: none; flex: 0 0 auto; object-fit: contain; filter: none; }
 .hachi-specimen[data-active-phase="2"] .hachi-product-viewer { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
 .hachi-specimen[data-active-phase="2"] .hachi-logo-image { opacity: 0; visibility: hidden; transform: translateY(-12px) scale(.94) rotate(-1deg); }
@@ -2621,10 +2620,10 @@ body a:focus-visible, body button:focus-visible, body [role="button"]:focus-visi
 .intro-title-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .intro-title-svg__stroke,
 .intro-title-svg__fill {
-  font-family: "Great Vibes", "Brush Script MT", cursive;
-  font-size: 144px;
-  font-weight: 400;
-  letter-spacing: 0;
+  font-family: "Caveat", "Segoe Print", cursive;
+  font-size: 136px;
+  font-weight: 700;
+  letter-spacing: .01em;
 }
 .intro-title-svg__stroke {
   fill: none;
@@ -2733,7 +2732,7 @@ body.new-york-title-mode .portfolio-window {
 @media (max-width: 760px) {
   .scene-page--intro .intro-page-layout { gap: 18px; padding: 24px 0 0; }
   .scene-page--intro .intro-page-title h2 { width: calc(100vw - 38px); }
-  .intro-title-svg__stroke, .intro-title-svg__fill { font-size: 132px; letter-spacing: 0; }
+  .intro-title-svg__stroke, .intro-title-svg__fill { font-size: 122px; letter-spacing: .01em; }
   .scene-page--intro .intro-page-note p { font-size: clamp(9px, 1.55vw, 16px); }
   .cloud-parting__bank { width: 84%; }
   .cloud-parting__layer--back .cloud-parting__bank { filter: blur(34px); }
