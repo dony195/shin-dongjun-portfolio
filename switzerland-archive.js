@@ -603,17 +603,18 @@
     const cardWidth = innerWidth <= 768
       ? Math.min(innerWidth * .76, 560, Math.max(0, innerWidth - 40))
       : Math.max(280, Math.min(stage.clientWidth * .38, 540));
-    const spacing = cardWidth * .78;
+    const spacing = cardWidth * .98;
     visibleCards.forEach((item, position) => {
       const offset = normalizeDistance(position);
       const hiddenCard = Math.abs(offset) >= 2;
-      const depth = offset === 0 ? 0 : -40;
-      const turn = offset < 0 ? 22 : offset > 0 ? -22 : 0;
-      const scale = offset === 0 ? 1 : .88;
+      const depth = -80;
+      const turn = offset < 0 ? 46 : offset > 0 ? -46 : 0;
+      const scale = offset === 0 ? .95 : 1;
       const shift = offset * spacing;
       item.element.style.transform = `translateX(calc(-50% + ${shift}px)) translateY(-50%) translateZ(${depth}px) rotateY(${turn}deg) scale(${scale})`;
-      item.element.style.opacity = hiddenCard ? '0' : offset === 0 ? '1' : '.72';
-      item.element.style.zIndex = String(hiddenCard ? 1 : offset === 0 ? 20 : 5);
+      item.element.style.transformOrigin = offset < 0 ? 'right center' : offset > 0 ? 'left center' : 'center center';
+      item.element.style.opacity = hiddenCard ? '0' : offset === 0 ? '1' : '.78';
+      item.element.style.zIndex = String(hiddenCard ? 1 : offset === 0 ? 15 : 10);
       item.element.style.visibility = hiddenCard ? 'hidden' : 'visible';
       item.element.style.pointerEvents = hiddenCard ? 'none' : 'auto';
       item.element.inert = hiddenCard;
