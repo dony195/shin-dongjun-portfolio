@@ -2708,8 +2708,8 @@ body.new-york-title-mode .portfolio-window {
 .profile-portrait {
   position: absolute;
   z-index: 40;
-  top: clamp(-100px, -8vh, -58px);
-  right: clamp(-112px, -9vw, -64px);
+  top: clamp(-118px, -9vh, -68px);
+  right: clamp(-124px, -9.6vw, -74px);
   width: clamp(232px, 26vw, 320px);
   aspect-ratio: 1;
   margin: 0;
@@ -2723,7 +2723,7 @@ body.new-york-title-mode .portfolio-window {
 }
 .profile-portrait::before { content: none; }
 .profile-portrait__art { display: block; width: 100%; height: 100%; overflow: visible; }
-.profile-portrait__backdrop { fill: url(#profileMirrorGlass); opacity: .88; }
+.profile-portrait__backdrop { fill: url(#profileMirrorGlass); opacity: 1; }
 .profile-portrait__reflection { fill: url(#profileMirrorSheen); opacity: .42; pointer-events: none; }
 .profile-portrait image { filter: saturate(.92) contrast(1.035); }
 .scene-page--profile.is-active .profile-portrait { animation: portrait-drift-in .9s cubic-bezier(.22,1,.36,1) .18s both; }
@@ -2739,7 +2739,7 @@ body.new-york-title-mode .portfolio-window {
   .cloud-parting__bank { width: 84%; }
   .cloud-parting__layer--back .cloud-parting__bank { filter: blur(34px); }
   .cloud-parting__layer--front .cloud-parting__bank { filter: blur(18px); }
-  .profile-portrait { top: -66px; right: -44px; width: clamp(144px, 38vw, 180px); }
+  .profile-portrait { top: -72px; right: -50px; width: clamp(144px, 38vw, 180px); }
 }
 @media (prefers-reduced-motion: reduce) {
   body.new-york-title-sequence .intro-title-svg__stroke,
