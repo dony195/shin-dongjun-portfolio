@@ -43,6 +43,7 @@
   let playRequested = false;
   let autoplayBlocked = false;
   let audioUnavailable = false;
+  let wasPlayingBeforeHide = false;
   let failedTrackAttempts = 0;
   let detachAutoplayUnlock = () => {};
 
@@ -237,6 +238,26 @@
   audio.addEventListener('play', paint);
   audio.addEventListener('pause', paint);
   audio.addEventListener('volumechange', paint);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (!wasPlayingBeforeHide) {
+        wasPlayingBeforeHide = !userMuted
+          && !audio.paused
+          && !audio.ended
+          && !audio.muted
+          && audio.volume > 0;
+      }
+      if (wasPlayingBeforeHide && !audio.paused) audio.pause();
+      return;
+    }
+
+    const shouldResume = wasPlayingBeforeHide;
+    wasPlayingBeforeHide = false;
+    if (!shouldResume || userMuted || !wantsPlay) return;
+    cosmosPlaybackRequested = true;
+    play();
+  });
 
   document.addEventListener('pointerdown', (event) => {
     if (event.target.closest('.audio-dock')) return;
