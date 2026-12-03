@@ -16,6 +16,8 @@
     document.getElementById('cityBackdropCurrent'),
     document.getElementById('cityBackdropNext')
   ];
+  const cloudPartingLeft = document.getElementById('cloudPartingLeft');
+  const cloudPartingRight = document.getElementById('cloudPartingRight');
   const sceneLeaveTimers = new WeakMap();
 
   const hello = 'HELLO!';
@@ -126,6 +128,7 @@
   const setActiveScenePage = (activeIndex) => {
     const immersiveArtPage = activeIndex === 2 || activeIndex === 3;
     document.body.classList.toggle('immersive-art-pages', immersiveArtPage);
+    document.body.classList.toggle('new-york-title-mode', activeIndex === 0);
     document.body.classList.remove('featured-work-open', 'archive-work-open');
     document.getElementById('featuredWorkReveal').hidden = true;
     document.getElementById('archiveWorkReveal').hidden = true;
@@ -311,7 +314,7 @@
   window.addEventListener('keydown', (event) => { if (event.key === 'Escape') exitCleanView(); });
   window.addEventListener('popstate', exitCleanView);
   window.addEventListener('hashchange', exitCleanView);
-  const updateCityBackdrop = (cityPosition, opacity) => {
+  const updateCityBackdrop = (cityPosition, opacity, cameraProgress = 1) => {
     if (cityBackdropLayers.some((layer) => !layer)) return;
     const currentIndex = Math.floor(cityPosition + 1e-7);
     const nextIndex = Math.min(cityScenes.length - 1, currentIndex + 1);
@@ -329,7 +332,12 @@
       const layerOpacity = opacity * layerBlend;
       layer.style.opacity = layerOpacity.toFixed(3);
       const motionCity = String(cityIndex);
-      if (layerOpacity >= .52 && layer.dataset.kenBurnsCity !== motionCity) {
+      const cloudRevealStillActive = cityIndex === 0 && cameraProgress < 1;
+      if (cloudRevealStillActive && layer.classList.contains('is-ken-burns')) {
+        layer.classList.remove('is-ken-burns');
+        layer.dataset.kenBurnsCity = '';
+      }
+      if (layerOpacity >= .52 && layer.dataset.kenBurnsCity !== motionCity && !cloudRevealStillActive) {
         layer.classList.remove('is-ken-burns');
         void layer.offsetWidth;
         layer.dataset.kenBurnsCity = motionCity;
@@ -348,6 +356,8 @@
     const ascent = smoothstep(6, 7, progress);
     const cameraJourney = descent * (1 - ascent);
     const cityVisibility = smoothstep(.76, .99, progress) * (1 - ascent);
+    const cloudOpen = smoothstep(.76, 1, progress);
+    const cloudOpacity = smoothstep(.55, .7, progress) * (1 - smoothstep(1, 1.12, progress));
     const space = Math.max(1 - smoothstep(.02, .92, progress), smoothstep(6.08, 7, progress));
     const snow = smoothstep(.035, .3, progress) * (1 - smoothstep(6.05, 6.92, progress)) * .96;
     const cityPosition = cityPositionAt(progress);
@@ -363,6 +373,8 @@
     const labelBlend = 1;
     const sceneOpacity = smoothstep(0, .72, progress) * (1 - smoothstep(6.72, 7, progress));
     const streetVisibility = 1 - smoothstep(.12, .92, cityPosition);
+    const newYorkTitleVisible = cityVisibility > .12 && cityPosition < .5;
+    document.body.classList.toggle('new-york-title-sequence', newYorkTitleVisible);
 
     if (cameraReady && progress >= 5.85 && progress <= 6.25) finalCityVisited = true;
     if (progress < .08 && cameraTarget < .5) finalCityVisited = false;
@@ -395,7 +407,16 @@
     setCameraVar('--street-opacity', cityVisibility * .92 * streetVisibility);
     if (cityVisibility > .1) requestStreetSprites();
     setCameraVar('--city-offset', 4 * (1 - cityVisibility), 'vh');
-    updateCityBackdrop(cityPosition, cityVisibility);
+    updateCityBackdrop(cityPosition, cityVisibility, progress);
+    setCameraVar('--cloud-open', cloudOpen);
+    setCameraVar('--cloud-opacity', cloudOpacity);
+    if (cloudPartingLeft) cloudPartingLeft.style.transform = `translate3d(${-110 * cloudOpen}%, 0, 0)`;
+    if (cloudPartingRight) cloudPartingRight.style.transform = `translate3d(${110 * cloudOpen}%, 0, 0)`;
+    const newYorkBackdrop = cityBackdropLayers.find((layer, index) => layer && cityBackdropIndices[index] === 0);
+    if (newYorkBackdrop) {
+      const revealScale = 1.08 - .08 * cloudOpen;
+      newYorkBackdrop.style.backgroundSize = `${(revealScale * 100).toFixed(2)}% ${(revealScale * 100).toFixed(2)}%`;
+    }
     setCameraVar('--space-opacity', space);
     setCameraVar('--space-blur', 10 * (1 - space), 'px');
     setCameraVar('--space-scale', 1 + .12 * (1 - space));
