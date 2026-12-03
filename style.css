@@ -3120,7 +3120,7 @@ body.cinema-scroll-cue-visible .intro-scroll-cue { animation: scroll-cue-arrive 
 .scene-page--archive .swiss-project:not(.is-active) .swiss-project__media video,
 .scene-page--archive .swiss-project:not(.is-active) .swiss-project__image { opacity: 1; }
 .scene-page--archive .swiss-coverflow {
-  perspective: 750px;
+  perspective: 1200px;
   perspective-origin: 50% 48%;
   transform-style: preserve-3d;
 }
@@ -3139,6 +3139,6 @@ body.cinema-scroll-cue-visible .intro-scroll-cue { animation: scroll-cue-arrive 
 }
 .scene-page--archive .swiss-project-grid .swiss-project:not(.is-active):hover,
 .scene-page--archive .swiss-project-grid .swiss-project:not(.is-active):focus-visible {
-  opacity: .92 !important;
+  opacity: .9 !important;
   cursor: pointer;
 }
