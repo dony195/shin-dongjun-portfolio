@@ -246,7 +246,7 @@ body.intro-complete .space-tracers i { animation: meteor-fall var(--flight-time)
   color: transparent;
   background-color: #d9dce5;
   background-image: linear-gradient(rgba(6,8,14,.03), rgba(6,8,14,.12)), url("./assets/intro-mask-photo.jpg");
-  background-position: 50% 62%;
+  background-position: 50% 42%;
   background-size: cover;
   background-clip: text;
   -webkit-background-clip: text;
@@ -1979,10 +1979,9 @@ body.paris-cinema-active .paris-cinema-scrim::after { transform: scaleY(1); }
 .swiss-project:not(.is-active) { mix-blend-mode: screen; }
 .swiss-project.is-active { mix-blend-mode: normal; }
 .swiss-project__media { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: visible; border: 0; border-radius: 1px; background: transparent; box-shadow: none; isolation: isolate; }
-.swiss-project__media::before { position: absolute; z-index: 0; inset: 0; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.08); content: ""; opacity: 0; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: opacity .42s ease; pointer-events: none; }
-.swiss-project.is-active .swiss-project__media::before { opacity: 1; }
+.swiss-project__media::before { display: none; }
 .swiss-project__visual { position: absolute; z-index: 1; inset: 0; display: block; overflow: hidden; border: 1px solid rgba(255,255,255,.32); background: rgba(5,9,16,.16); transition: inset .48s cubic-bezier(.2,.72,.18,1), border-color .42s ease; }
-.swiss-project.is-active .swiss-project__visual { inset: 14px; border-color: rgba(255,255,255,.2); }
+.swiss-project.is-active .swiss-project__visual { inset: 0; border-color: transparent; }
 .swiss-project__visual::after { position: absolute; z-index: 1; inset: 0; background: linear-gradient(180deg,rgba(4,8,14,.03) 45%,rgba(4,8,14,.46)); content: ""; pointer-events: none; }
 .swiss-project__media video, .swiss-project__image { display: block; width: 100%; height: 100%; object-fit: cover; }
 .swiss-project__media video { opacity: .72; filter: grayscale(.4); transform: scale(1.005); transition: opacity .42s ease, filter .42s ease, transform .8s cubic-bezier(.2,.72,.18,1); }
@@ -2064,7 +2063,8 @@ body.paris-cinema-active .paris-cinema-scrim::after { transform: scaleY(1); }
 /* Swiss archive controls and project detail/editor surfaces. */
 .scene-page--archive .swiss-coverflow,
 .scene-page--archive .swiss-project-grid { perspective: 1100px; transform-style: preserve-3d; }
-.scene-page--archive .swiss-project-grid { transform: none; }
+.scene-page--archive .swiss-coverflow { perspective-origin: 50% 48%; transform-style: preserve-3d; }
+.scene-page--archive .swiss-project-grid { perspective: none; transform: none; transform-style: preserve-3d; }
 .scene-page--archive .swiss-project { transition: transform .68s cubic-bezier(.2,.72,.18,1), opacity .48s ease, filter .42s ease; }
 .scene-page--archive .swiss-archive__header { flex-wrap: wrap; align-items: center; column-gap: 22px; row-gap: 8px; }
 .archive-admin-tools { display: flex; align-items: center; gap: 9px; margin-left: auto; }
@@ -2903,8 +2903,8 @@ body.intro-sequence-active .portfolio-wordmark {
   visibility: hidden;
   filter: blur(10px);
   transform: translate3d(-50%, -50%, 0) scale(1.45);
-  background-position: 50% 62%;
-  background-size: 180% auto;
+  background-position: 50% 42%;
+  background-size: 100% auto;
   background-repeat: no-repeat;
   transition: none;
 }
@@ -2917,8 +2917,8 @@ body.cinema-rack-focus .portfolio-wordmark {
   animation: intro-mask-breath 8s ease-in-out infinite alternate;
 }
 @keyframes intro-mask-breath {
-  from { background-size: 180% auto; }
-  to { background-size: 190.8% auto; }
+  from { background-size: 100% auto; }
+  to { background-size: 103% auto; }
 }
 .portfolio-sheen {
   position: absolute;
@@ -3035,3 +3035,73 @@ body.cinema-scroll-cue-visible .intro-scroll-cue { animation: scroll-cue-arrive 
   .bg-play-toggle { min-width: 68px; gap: 3px; font-size: 5.5px; }
   .volume-toggle, .playlist-toggle { width: 28px; }
 }
+
+/* Curved panoramic film strip for the Switzerland archive cards. */
+.scene-page--archive .swiss-coverflow {
+  perspective: 1100px;
+  perspective-origin: 50% 48%;
+  transform-style: preserve-3d;
+}
+.scene-page--archive .swiss-project-grid { perspective: none; transform-style: preserve-3d; }
+.scene-page--archive .swiss-project__visual::before {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.34) 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.28) 0 1px, transparent 1px 28px),
+    linear-gradient(rgba(5,8,14,.78), rgba(5,8,14,.78)),
+    linear-gradient(rgba(5,8,14,.78), rgba(5,8,14,.78));
+  background-position: left top, left bottom, left top, left bottom;
+  background-size: 100% 4px, 100% 4px, 100% 14px, 100% 14px;
+  background-repeat: repeat-x, repeat-x, no-repeat, no-repeat;
+  content: "";
+  pointer-events: none;
+}
+.scene-page--archive .swiss-project__film-marks {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+}
+.scene-page--archive .swiss-project__film-marks i {
+  position: absolute;
+  top: 4px;
+  color: rgba(255,255,255,.58);
+  font: 400 6px/1 var(--mono);
+  font-style: normal;
+  letter-spacing: .08em;
+}
+.scene-page--archive .swiss-project__film-marks i::after {
+  display: inline-block;
+  width: 4px;
+  height: 3px;
+  margin-left: 3px;
+  border: 1px solid rgba(255,255,255,.34);
+  content: "";
+  vertical-align: 1px;
+}
+.scene-page--archive .swiss-project__film-marks i:nth-child(1) { left: 48%; }
+.scene-page--archive .swiss-project__film-marks i:nth-child(2) { left: 65%; }
+.scene-page--archive .swiss-project__film-marks i:nth-child(3) { left: 82%; }
+.scene-page--archive .swiss-project__film-marks::after {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 26px;
+  height: 1px;
+  background: transparent;
+  content: "";
+  transform: translateX(-50%);
+}
+.scene-page--archive .swiss-project.is-active .swiss-project__film-marks::after {
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+.scene-page--archive .swiss-project__number {
+  z-index: 4;
+  top: 3px;
+  left: 10px;
+  font-size: 7px;
+}
+.scene-page--archive .swiss-project__play { z-index: 4; right: 12px; bottom: 17px; }

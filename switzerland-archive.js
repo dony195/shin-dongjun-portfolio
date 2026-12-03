@@ -524,6 +524,11 @@
       documentCard.innerHTML = '<span class="swiss-project__document-mark">PDF</span><span class="swiss-project__document-lines"><i></i><i></i><i></i></span>';
       visual.append(documentCard);
     }
+    const filmMarks = document.createElement('span');
+    filmMarks.className = 'swiss-project__film-marks';
+    filmMarks.setAttribute('aria-hidden', 'true');
+    filmMarks.innerHTML = '<i>01</i><i>02</i><i>03</i>';
+    visual.append(filmMarks);
     const number = document.createElement('span');
     number.className = 'swiss-project__number';
     number.textContent = `${pad(originalIndex + 1)} / ${pad(projects.length)}`;
@@ -592,12 +597,12 @@
     if (totalOutput) totalOutput.textContent = pad(count);
     if (prevButton) prevButton.disabled = !count;
     if (nextButton) nextButton.disabled = !count;
-    const spacing = stage.clientWidth * (innerWidth <= 760 ? .34 : .225);
+    const spacing = stage.clientWidth * (innerWidth <= 768 ? .34 : .19);
     visibleCards.forEach((item, position) => {
       const offset = normalizeDistance(position);
       const hiddenCard = Math.abs(offset) >= 2;
-      const depth = offset === 0 ? 60 : -120 * Math.abs(offset);
-      const turn = offset < 0 ? 35 : offset > 0 ? -35 : 0;
+      const depth = offset === 0 ? 0 : 45;
+      const turn = offset < 0 ? 26 : offset > 0 ? -26 : 0;
       const scale = offset === 0 ? 1 : .82;
       const shift = offset * spacing;
       item.element.style.transform = `translateX(calc(-50% + ${shift}px)) translateY(-50%) translateZ(${depth}px) rotateY(${turn}deg) scale(${scale})`;
