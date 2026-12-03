@@ -35,10 +35,11 @@
   let lastAudibleVolume = Number(readStorage('sdj-mp4-audible-volume', String(lastVolume > 0 ? lastVolume : .42)));
   if (!Number.isFinite(lastAudibleVolume) || lastAudibleVolume <= 0) lastAudibleVolume = .42;
   lastAudibleVolume = Math.max(.01, Math.min(1, lastAudibleVolume));
-  // Ignore the legacy flag: older builds also set it after slider/autoplay events.
+  // The explicit mute preference is authoritative; stale playback flags must not
+  // silently turn off the default-on experience for visitors.
   let userMuted = readStorage(userMuteKey, 'off') === 'on';
-  let wantsPlay = readStorage(playPreferenceKey, 'on') === 'on';
-  if (userMuted) wantsPlay = false;
+  let wantsPlay = !userMuted;
+  writeStorage(playPreferenceKey, wantsPlay ? 'on' : 'off');
   let cosmosPlaybackRequested = false;
   let playRequested = false;
   let autoplayBlocked = false;
@@ -211,7 +212,7 @@
   trackButtons.forEach((button) => button.addEventListener('click', async () => {
     const wasPlaying = !audio.paused && !audio.ended;
     loadTrack(Number(button.dataset.track) || 0);
-    if (wasPlaying) {
+    if (wasPlaying || (wantsPlay && !userMuted)) {
       wantsPlay = true;
       writeStorage(playPreferenceKey, 'on');
       await play();
@@ -282,4 +283,10 @@
     }
   });
   paint();
+  audio.muted = userMuted;
+  if (!userMuted) {
+    cosmosPlaybackRequested = true;
+    paint();
+    play();
+  }
 })();
