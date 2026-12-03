@@ -597,17 +597,20 @@
     if (totalOutput) totalOutput.textContent = pad(count);
     if (prevButton) prevButton.disabled = !count;
     if (nextButton) nextButton.disabled = !count;
-    const spacing = stage.clientWidth * (innerWidth <= 768 ? .34 : .19);
+    const cardWidth = innerWidth <= 768
+      ? Math.min(innerWidth * .76, 560, Math.max(0, innerWidth - 40))
+      : Math.max(280, Math.min(stage.clientWidth * .38, 540));
+    const spacing = cardWidth * .9;
     visibleCards.forEach((item, position) => {
       const offset = normalizeDistance(position);
       const hiddenCard = Math.abs(offset) >= 2;
-      const depth = offset === 0 ? 0 : 45;
-      const turn = offset < 0 ? 26 : offset > 0 ? -26 : 0;
-      const scale = offset === 0 ? 1 : .82;
+      const depth = offset === 0 ? 0 : -60;
+      const turn = offset < 0 ? 24 : offset > 0 ? -24 : 0;
+      const scale = offset === 0 ? 1 : .86;
       const shift = offset * spacing;
       item.element.style.transform = `translateX(calc(-50% + ${shift}px)) translateY(-50%) translateZ(${depth}px) rotateY(${turn}deg) scale(${scale})`;
-      item.element.style.opacity = hiddenCard ? '0' : '1';
-      item.element.style.zIndex = String(offset === 0 ? 10 : Math.max(1, 10 - Math.abs(offset)));
+      item.element.style.opacity = hiddenCard ? '0' : offset === 0 ? '1' : '.72';
+      item.element.style.zIndex = String(hiddenCard ? 1 : offset === 0 ? 20 : 5);
       item.element.style.visibility = hiddenCard ? 'hidden' : 'visible';
       item.element.style.pointerEvents = hiddenCard ? 'none' : 'auto';
       item.element.inert = hiddenCard;

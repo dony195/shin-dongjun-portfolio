@@ -246,7 +246,7 @@ body.intro-complete .space-tracers i { animation: meteor-fall var(--flight-time)
   color: transparent;
   background-color: #d9dce5;
   background-image: linear-gradient(rgba(6,8,14,.03), rgba(6,8,14,.12)), url("./assets/intro-mask-photo.jpg");
-  background-position: 50% 42%;
+  background-position: 46% 56%;
   background-size: cover;
   background-clip: text;
   -webkit-background-clip: text;
@@ -2903,7 +2903,7 @@ body.intro-sequence-active .portfolio-wordmark {
   visibility: hidden;
   filter: blur(10px);
   transform: translate3d(-50%, -50%, 0) scale(1.45);
-  background-position: 50% 42%;
+  background-position: 46% 56%;
   background-size: 100% auto;
   background-repeat: no-repeat;
   transition: none;
@@ -3105,3 +3105,17 @@ body.cinema-scroll-cue-visible .intro-scroll-cue { animation: scroll-cue-arrive 
   font-size: 7px;
 }
 .scene-page--archive .swiss-project__play { z-index: 4; right: 12px; bottom: 17px; }
+.scene-page--archive .swiss-project:not(.is-active) {
+  filter: grayscale(0) brightness(1);
+  mix-blend-mode: normal;
+}
+.scene-page--archive .swiss-project:hover:not(.is-active),
+.scene-page--archive .swiss-project:focus-visible:not(.is-active) { filter: brightness(1.04); }
+.scene-page--archive .swiss-project:not(.is-active) .swiss-project__visual {
+  background: rgba(8,12,20,.45);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.scene-page--archive .swiss-project:not(.is-active) .swiss-project__visual::after { background: rgba(8,12,20,.45); }
+.scene-page--archive .swiss-project:not(.is-active) .swiss-project__media video,
+.scene-page--archive .swiss-project:not(.is-active) .swiss-project__image { opacity: 1; }
