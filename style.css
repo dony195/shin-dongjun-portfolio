@@ -2849,3 +2849,33 @@ body.new-york-title-mode .portfolio-window {
   .scene-page--featured .paris-project-description { font-size: 10px; }
   .scene-page--featured .paris-project-category { display: block; font-size: 7px; }
 }
+
+/* Keep profile education and address rows aligned and comfortably spaced. */
+.profile-page-identity > .profile-info-block {
+  grid-template-columns: minmax(88px, .48fr) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 20px;
+  min-height: 48px;
+  padding: 11px 0 9px;
+}
+.profile-page-identity > .profile-info-block + .profile-info-block { margin-top: 7px; }
+.profile-page-identity > .profile-info-block span { line-height: 1.4; }
+.profile-page-identity > .profile-info-block p { line-height: 1.65; letter-spacing: 0; }
+@media (max-width: 760px) {
+  .profile-page-identity > .profile-info-block {
+    grid-template-columns: minmax(58px, .42fr) minmax(0, 1fr);
+    column-gap: 12px;
+    min-height: 44px;
+    padding: 9px 0 7px;
+  }
+  .profile-page-identity > .profile-info-block + .profile-info-block { margin-top: 5px; }
+}
+@media (max-width: 480px) {
+  .profile-page-identity > .profile-info-block {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 4px;
+    min-height: 0;
+    padding: 8px 0 7px;
+  }
+}
