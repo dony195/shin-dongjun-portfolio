@@ -3236,3 +3236,11 @@ body.cinema-scroll-cue-visible .intro-scroll-cue { animation: scroll-cue-arrive 
   border-color: rgba(255,77,0,.9);
   box-shadow: inset 0 0 0 1px rgba(255,77,0,.34), inset 0 0 18px rgba(255,77,0,.1);
 }
+.scene-page--archive .swiss-coverflow,
+.scene-page--archive .swiss-project-grid {
+  pointer-events: none;
+}
+.scene-page--archive .swiss-project {
+  pointer-events: auto;
+  cursor: pointer;
+}
