@@ -542,7 +542,7 @@
     number.textContent = `${pad(originalIndex + 1)} / ${pad(projects.length)}`;
     const play = document.createElement('span');
     play.className = 'swiss-project__play';
-    play.textContent = representativeThumb ? 'VIEW PROJECT' : project.type === 'video' ? 'PREVIEW' : project.type === 'pdf' ? 'OPEN PDF' : '2D POSTER';
+    play.textContent = categoryName(project.category);
     const information = document.createElement('span');
     information.className = 'swiss-project__info';
     const title = document.createElement('span');
