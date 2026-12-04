@@ -17,6 +17,7 @@
   <script src="./youtube-utils.js" defer></script>
   <script src="./paris-switzerland.js" defer></script>
   <script src="./switzerland-archive.js" defer></script>
+  <script src="./site-stats.js" defer></script>
   <script src="./hachi-page.js" defer></script>
   <script src="./cinema-effects.js" defer></script>
 </head>
@@ -42,8 +43,11 @@
       </div>
     </div>
   </header>
-  <div class="timecode-hud" role="status" aria-label="스크롤 진행 타임코드" aria-live="off">
-    <span class="timecode-hud__rec">REC</span><span class="timecode-hud__dot" aria-hidden="true"></span><span class="timecode-hud__value" id="timelineTimecode">00:00:00:00</span>
+  <div class="timecode-hud" aria-label="카메라 상태">
+    <div class="timecode-hud__line" role="status" aria-label="스크롤 진행 타임코드" aria-live="off">
+      <span class="timecode-hud__rec">REC</span><span class="timecode-hud__dot" aria-hidden="true"></span><span class="timecode-hud__value" id="timelineTimecode">00:00:00:00</span>
+    </div>
+    <div class="site-views" role="status" aria-label="누적 방문자 수"><i aria-hidden="true"></i><span>VIEWS</span><strong id="siteViewsCount">000</strong></div>
   </div>
   <main class="intro-stage">
     <div class="cosmos-field" aria-hidden="true">
@@ -326,6 +330,22 @@
       </button>
     </nav>
   </main>
+  <section class="outro-credits" id="outroCredits" aria-label="엔딩 크레딧" aria-hidden="true">
+    <div class="outro-credits__roll" id="outroCreditsRoll" aria-hidden="true">
+      <p class="outro-credits__title">VISUAL &amp; MOTION ARCHIVE</p>
+      <dl class="outro-credits__list">
+        <div><dt>CREATED BY</dt><dd><strong>SHIN DONGJUN</strong></dd></div>
+        <div><dt>CHAPTERS</dt><dd>01 NEW YORK <span>·</span> 02 OSAKA <span>·</span> 03 PARIS <span>·</span> 04 SWITZERLAND <span>·</span> 05 TAIPEI <span>·</span> 06 SEOUL</dd></div>
+        <div><dt>DISCIPLINES</dt><dd>2D GRAPHIC <span>·</span> MOTION GRAPHICS <span>·</span> VIDEO EDITING <span>·</span> AI FILM</dd></div>
+        <div><dt>SPECIAL THANKS</dt><dd>소중한 시간을 내어 끝까지 감상해 주셔서 감사합니다.</dd></div>
+      </dl>
+    </div>
+    <div class="outro-finale" id="outroFinale" aria-hidden="true">
+      <i class="outro-finale__line" aria-hidden="true"></i>
+      <h2>SEE YOU AGAIN</h2>
+      <button class="outro-finale__top" id="outroBackToTop" type="button">↑ BACK TO TOP</button>
+    </div>
+  </section>
   <button class="back-to-top-button" id="backToTopButton" type="button" aria-label="인트로 첫 화면으로 돌아가기">↑ BACK TO TOP</button>
   <div class="contact-copy-toast" id="contactCopyToast" role="status" aria-live="polite" hidden>연락처가 복사되었습니다</div>
   <audio id="siteBgm" preload="auto"></audio>

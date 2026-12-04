@@ -14,6 +14,7 @@
   const supabaseClient = window.supabase?.createClient
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
     : null;
+  window.PortfolioSupabaseClient = supabaseClient;
   const adminMode = ['localhost', '127.0.0.1'].includes(location.hostname)
     || location.protocol === 'file:'
     || new URLSearchParams(location.search).get('admin') === 'true';

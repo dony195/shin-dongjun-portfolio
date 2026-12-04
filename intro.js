@@ -10,6 +10,10 @@
   const backToTopButton = document.getElementById('backToTopButton');
   const backgroundToggle = document.getElementById('backgroundToggle');
   const sceneNav = document.getElementById('sceneNav');
+  const outroCredits = document.getElementById('outroCredits');
+  const outroCreditsRoll = document.getElementById('outroCreditsRoll');
+  const outroFinale = document.getElementById('outroFinale');
+  const outroBackToTop = document.getElementById('outroBackToTop');
   const cityBackdropLayers = [
     document.getElementById('cityBackdropCurrent'),
     document.getElementById('cityBackdropNext')
@@ -392,6 +396,16 @@
       secondLine.textContent = showReturnMessage ? '' : 'FOLIO';
     }
 
+    const showOutroCredits = cameraReady && cameraMotionDirection > 0 && progress >= 6.92;
+    const outroWasActive = document.body.classList.contains('outro-credits-active');
+    if (showOutroCredits !== outroWasActive) {
+      document.body.classList.toggle('outro-credits-active', showOutroCredits);
+      document.body.classList.remove('outro-finale-visible');
+      outroCredits?.setAttribute('aria-hidden', String(!showOutroCredits));
+      outroCreditsRoll?.setAttribute('aria-hidden', String(!showOutroCredits));
+      outroFinale?.setAttribute('aria-hidden', 'true');
+    }
+
     if (activeCity !== currentPopupCity) {
       currentPopupCity = activeCity;
       setActiveScenePage(activeCity);
@@ -510,6 +524,13 @@
     clearSeoulPause();
     if (document.body.classList.contains('terrace-view')) setTerraceView(false);
     setCameraTarget(0, { direct: true });
+  });
+  outroBackToTop?.addEventListener('click', () => backToTopButton?.click());
+  outroCreditsRoll?.addEventListener('animationend', (event) => {
+    if (event.animationName !== 'outro-credits-roll' || !document.body.classList.contains('outro-credits-active')) return;
+    document.body.classList.add('outro-finale-visible');
+    outroCreditsRoll.setAttribute('aria-hidden', 'true');
+    outroFinale?.setAttribute('aria-hidden', 'false');
   });
   const requestCameraProgress = (delta) => {
     if (!cameraReady || !delta) return;
