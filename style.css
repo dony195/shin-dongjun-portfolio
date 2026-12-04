@@ -3219,7 +3219,20 @@ body.cinema-scroll-cue-visible .intro-scroll-cue { animation: scroll-cue-arrive 
 }
 .scene-page--archive .swiss-project-grid .swiss-project:not(.is-active):hover,
 .scene-page--archive .swiss-project-grid .swiss-project:not(.is-active):focus-visible {
-  opacity: .9 !important;
+  opacity: .92 !important;
   cursor: pointer;
 }
 .scene-page--archive .swiss-project { border-radius: 14px; overflow: hidden; }
+.scene-page--archive .swiss-project[aria-hidden="true"] {
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+.scene-page--archive .swiss-project.is-active:hover,
+.scene-page--archive .swiss-project.is-active:focus-visible {
+  filter: grayscale(0) brightness(1.04) drop-shadow(0 0 14px var(--accent-glow));
+}
+.scene-page--archive .swiss-project.is-active:hover .swiss-project__visual,
+.scene-page--archive .swiss-project.is-active:focus-visible .swiss-project__visual {
+  border-color: rgba(255,77,0,.9);
+  box-shadow: inset 0 0 0 1px rgba(255,77,0,.34), inset 0 0 18px rgba(255,77,0,.1);
+}

@@ -157,6 +157,14 @@
   let wheelDelta = 0;
   let wheelVelocity = 0;
   let lastWheelAt = 0;
+  let wheelIdleTimer = 0;
+  const clearPendingCarouselWheel = () => {
+    if (wheelIdleTimer) window.clearTimeout(wheelIdleTimer);
+    wheelIdleTimer = 0;
+    wheelDelta = 0;
+    wheelVelocity = 0;
+    lastWheelAt = 0;
+  };
   let modalReturnFocus = null;
   let modalVideo = null;
   let modalCloseTimer = 0;
@@ -548,14 +556,19 @@
     card.append(media, information);
     card.setAttribute('aria-label', `${pad(originalIndex + 1)} ${project.title}, ${project.type === 'image' ? '2D image' : project.type === 'pdf' ? 'PDF document' : 'video'}, ${categoryName(project.category)}`);
     const item = { element: card, video, sourceNode, project, type: representativeThumb ? 'image' : project.type, originalIndex, previewRequested: false };
-    card.addEventListener('mouseenter', () => previewCard(item));
+    card.addEventListener('mouseenter', () => {
+      if (card.classList.contains('is-active')) updateCarousel();
+      previewCard(item);
+    });
     card.addEventListener('mouseleave', () => {
       item.previewRequested = false;
       if (video && !video.paused) video.pause();
       card.classList.remove('is-previewing');
+      if (card.classList.contains('is-active')) updateCarousel();
     });
     card.addEventListener('click', () => {
       if (suppressNextClick) { suppressNextClick = false; return; }
+      clearPendingCarouselWheel();
       const index = visibleCards.indexOf(item);
       if (index < 0) return;
       const offset = normalizeDistance(index);
@@ -607,9 +620,10 @@
     visibleCards.forEach((item, position) => {
       const offset = normalizeDistance(position);
       const hiddenCard = Math.abs(offset) >= 2;
-      const depth = -180;
+      const hoveredCenter = offset === 0 && item.element.matches(':hover');
+      const depth = hoveredCenter ? -140 : -180;
       const turn = offset < 0 ? 42 : offset > 0 ? -42 : 0;
-      const scale = .84;
+      const scale = hoveredCenter ? .89 : .84;
       const shift = offset * spacing;
       item.element.style.transform = `translateX(calc(-50% + ${shift}px)) translateY(-50%) translateZ(${depth}px) rotateY(${turn}deg) scale(${scale})`;
       item.element.style.transformOrigin = offset < 0 ? 'right center' : offset > 0 ? 'left center' : 'center center';
@@ -644,6 +658,7 @@
   };
   const moveTo = (nextIndex) => {
     if (!visibleCards.length) return;
+    clearPendingCarouselWheel();
     stopPreviews();
     activeIndex = (nextIndex + visibleCards.length) % visibleCards.length;
     updateCarousel();
@@ -1426,7 +1441,6 @@
       .subscribe();
   }
 
-  let wheelIdleTimer = 0;
   const updatePageWheelLock = (duration = 450) => {
     window.swissCarouselWheelLockUntil = Math.max(
       Number(window.swissCarouselWheelLockUntil) || 0,
