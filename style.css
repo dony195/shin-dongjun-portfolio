@@ -1714,6 +1714,7 @@ body.immersive-art-pages .scene-index {
 .scene-page.is-active .swiss-project__info > *,
 .scene-page.is-active .hachi-study > *,
 .scene-page.is-active .contact-page-heading > *,
+.scene-page.is-active .contact-card > *,
 .scene-page.is-active .contact-details a,
 .scene-page.is-active .contact-form > * {
   animation: cinema-fade-up .68s cubic-bezier(.18,.72,.24,1) both;
@@ -1750,6 +1751,9 @@ body.immersive-art-pages .scene-index {
 .scene-page--contact.is-active .contact-details a:nth-child(3),
 .scene-page--contact.is-active .contact-form > .contact-form-message { --cinema-delay: .6s; }
 .scene-page--contact.is-active .contact-form > .contact-form-footer { --cinema-delay: .75s; }
+.scene-page--contact.is-active .contact-card .contact-method:nth-child(1) { --cinema-delay: .45s; }
+.scene-page--contact.is-active .contact-card .contact-method:nth-child(2) { --cinema-delay: .6s; }
+.scene-page--contact.is-active .contact-card .contact-method:nth-child(3) { --cinema-delay: .75s; }
 .scene-page--paris.is-active .paris-project-tracks button:nth-child(2),
 .scene-page--featured.is-active .paris-project-tracks button:nth-child(2),
 .scene-page--brand.is-active .hachi-process { animation-delay: .3s; }
@@ -1809,6 +1813,7 @@ body.immersive-art-pages .scene-index {
   .scene-page.is-active .swiss-project__info > *,
   .scene-page.is-active .hachi-study > *,
   .scene-page.is-active .contact-page-heading > *,
+  .scene-page.is-active .contact-card > *,
   .scene-page.is-active .contact-details a,
   .scene-page.is-active .contact-form > * { animation: none !important; opacity: 1; filter: none; transform: none; }
 }
@@ -2153,8 +2158,8 @@ body *, body *::before, body *::after { word-break: keep-all; overflow-wrap: bre
 .film-grain-overlay::before { position: absolute; inset: -50%; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E"); background-size: 180px 180px; opacity: .035; content: ""; animation: film-grain .24s steps(2) infinite; }
 .film-grain-overlay::after { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 54%, rgba(0,0,0,.18) 100%); content: ""; }
 
-.email-copy-toast { position: fixed; z-index: 9996; right: 50%; bottom: max(28px, env(safe-area-inset-bottom)); padding: 12px 18px; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; background: rgba(9,15,26,.78); color: rgba(255,255,255,.94); font: 400 11px/1.4 "Pretendard", "Manrope", sans-serif; letter-spacing: -.01em; opacity: 0; transform: translate(50%, 10px); pointer-events: none; backdrop-filter: blur(14px); transition: opacity .22s ease, transform .22s ease; }
-.email-copy-toast.is-visible { opacity: 1; transform: translate(50%, 0); }
+.contact-copy-toast { position: fixed; z-index: 9996; right: 50%; bottom: max(28px, env(safe-area-inset-bottom)); padding: 12px 18px; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; background: rgba(9,15,26,.78); color: rgba(255,255,255,.94); font: 400 11px/1.4 "Pretendard", "Manrope", sans-serif; letter-spacing: -.01em; opacity: 0; transform: translate(50%, 10px); pointer-events: none; backdrop-filter: blur(14px); transition: opacity .22s ease, transform .22s ease; }
+.contact-copy-toast.is-visible { opacity: 1; transform: translate(50%, 0); }
 
 .paris-video-frame::before { height: clamp(220px, 38vh, 360px); background: linear-gradient(180deg, transparent 0%, rgba(2,4,8,.24) 24%, rgba(2,4,8,.7) 67%, rgba(2,4,8,.9) 100%); }
 .paris-project-copy { z-index: 2; text-shadow: 0 2px 16px rgba(0,0,0,.58); }
@@ -3243,4 +3248,146 @@ body.cinema-scroll-cue-visible .intro-scroll-cue { animation: scroll-cue-arrive 
 .scene-page--archive .swiss-project {
   pointer-events: auto;
   cursor: pointer;
+}
+
+/* SEOUL ending credit: a single glass contact card with direct actions. */
+.scene-page--contact .contact-page-layout {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(22px, 4.5vh, 42px);
+  padding: clamp(42px, 7vh, 70px) 24px 24px;
+  text-align: center;
+}
+.scene-page--contact .contact-page-heading {
+  display: block;
+  width: min(100%, 900px);
+}
+.scene-page--contact .contact-page-heading .scene-kicker {
+  margin: 0 0 16px;
+  color: var(--accent);
+  letter-spacing: .2em;
+}
+.scene-page--contact .contact-page-heading h2 {
+  margin: 0;
+  color: #fff;
+  font: 600 clamp(36px, 6.4vw, 76px)/1.05 "Manrope", "Pretendard", sans-serif;
+  letter-spacing: -.065em;
+  white-space: nowrap;
+  text-shadow: 0 4px 28px rgba(0,0,0,.34);
+}
+.scene-page--contact .contact-page-heading > p:last-child {
+  max-width: none;
+  margin: 16px 0 0;
+  color: rgba(245,243,237,.74);
+  font: 300 clamp(12px, 1.2vw, 15px)/1.7 "Pretendard", "Manrope", sans-serif;
+  word-break: keep-all;
+}
+.scene-page--contact .contact-card {
+  width: min(620px, 100%);
+  padding: 8px 20px;
+  border: 1px solid rgba(255,255,255,.17);
+  border-radius: 16px;
+  background: rgba(8,12,20,.58);
+  box-shadow: 0 20px 60px rgba(0,0,0,.2), inset 0 1px rgba(255,255,255,.08);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  text-align: left;
+}
+.scene-page--contact .contact-method {
+  display: grid;
+  width: 100%;
+  min-height: 76px;
+  grid-template-columns: 44px minmax(0,1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 8px;
+  border: 0;
+  border-bottom: 1px solid rgba(255,255,255,.12);
+  border-radius: 9px;
+  background: transparent;
+  color: rgba(245,243,237,.88);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color .25s ease, border-color .25s ease, background .25s ease, transform .25s ease;
+}
+.scene-page--contact .contact-method:last-child { border-bottom-color: transparent; }
+.scene-page--contact .contact-method:hover,
+.scene-page--contact .contact-method:focus-visible {
+  border-bottom-color: rgba(255,77,0,.42);
+  background: rgba(255,77,0,.045);
+  color: #fff;
+  transform: translateX(3px);
+}
+.scene-page--contact .contact-method:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+.scene-page--contact .contact-method__icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.19);
+  border-radius: 12px;
+  color: rgba(255,255,255,.8);
+  background: rgba(255,255,255,.035);
+  transition: color .25s ease, border-color .25s ease, box-shadow .25s ease, background .25s ease;
+}
+.scene-page--contact .contact-method__icon svg { display: block; width: 21px; height: 21px; }
+.scene-page--contact .contact-method:hover .contact-method__icon,
+.scene-page--contact .contact-method:focus-visible .contact-method__icon {
+  border-color: rgba(255,77,0,.65);
+  color: var(--accent);
+  background: rgba(255,77,0,.08);
+  box-shadow: 0 0 18px rgba(255,77,0,.14);
+}
+.scene-page--contact .contact-method__text { display: grid; min-width: 0; gap: 6px; }
+.scene-page--contact .contact-method__text > span {
+  color: rgba(245,243,237,.48);
+  font: 400 8px/1.2 var(--mono);
+  letter-spacing: .16em;
+  transition: color .25s ease;
+}
+.scene-page--contact .contact-method__text strong {
+  overflow-wrap: anywhere;
+  color: #f5f3ed;
+  font: 400 14px/1.35 "Manrope", "Pretendard", sans-serif;
+  letter-spacing: .015em;
+  transition: color .25s ease, text-shadow .25s ease;
+}
+.scene-page--contact .contact-method:hover .contact-method__text > span,
+.scene-page--contact .contact-method:focus-visible .contact-method__text > span { color: var(--accent); }
+.scene-page--contact .contact-method:hover .contact-method__text strong,
+.scene-page--contact .contact-method:focus-visible .contact-method__text strong { text-shadow: 0 0 16px rgba(255,255,255,.2); }
+.scene-page--contact .contact-method__hint {
+  color: var(--accent);
+  font: 400 8px/1 var(--mono);
+  letter-spacing: .13em;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity .22s ease, transform .22s ease;
+}
+.scene-page--contact .contact-method:hover .contact-method__hint,
+.scene-page--contact .contact-method:focus-visible .contact-method__hint { opacity: 1; transform: none; }
+.contact-copy-toast { z-index: 9996; }
+@media (max-width: 620px) {
+  .scene-page--contact .contact-page-layout { gap: 24px; padding: 42px 16px 20px; }
+  .scene-page--contact .contact-page-heading h2 { font-size: clamp(30px, 9vw, 46px); }
+  .scene-page--contact .contact-page-heading > p:last-child { margin-top: 12px; font-size: 12px; }
+  .scene-page--contact .contact-card { padding: 6px 10px; border-radius: 13px; }
+  .scene-page--contact .contact-method { min-height: 68px; grid-template-columns: 38px minmax(0,1fr) auto; gap: 11px; padding: 8px 6px; }
+  .scene-page--contact .contact-method__icon { width: 36px; height: 36px; border-radius: 10px; }
+  .scene-page--contact .contact-method__icon svg { width: 19px; height: 19px; }
+  .scene-page--contact .contact-method__text strong { font-size: 12px; }
+  .scene-page--contact .contact-method__hint { font-size: 7px; }
+}
+@media (max-width: 380px) {
+  .scene-page--contact .contact-method { grid-template-columns: 34px minmax(0,1fr) auto; gap: 8px; }
+  .scene-page--contact .contact-method__icon { width: 32px; height: 32px; }
+  .scene-page--contact .contact-method__text strong { font-size: 11px; }
+}
+@media (hover: none) {
+  .scene-page--contact .contact-method__hint { opacity: .68; transform: none; }
 }

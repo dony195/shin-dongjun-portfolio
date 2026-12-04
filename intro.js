@@ -253,19 +253,6 @@
       document.querySelector('.hachi-specimen')?.setAttribute('data-active-phase', String(phase));
     });
   });
-  const contactForm = document.getElementById('contactForm');
-  contactForm?.addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (!contactForm.reportValidity()) return;
-    const fields = new FormData(contactForm);
-    const recipient = contactForm.dataset.recipient;
-    const subject = `Portfolio inquiry — ${fields.get('name')}`;
-    const body = `Name: ${fields.get('name')}\nReply email: ${fields.get('email')}\n\n${fields.get('message')}`;
-    const mailto = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    const status = document.getElementById('contactFormStatus');
-    if (status) status.textContent = 'Review and send the message in your email app.';
-    window.location.href = mailto;
-  });
   const cityPositionAt = (progress) => {
     return Math.max(0, Math.min(cityScenes.length - 1, progress - 1));
   };

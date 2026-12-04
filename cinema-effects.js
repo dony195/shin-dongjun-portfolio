@@ -43,9 +43,9 @@
 })();
 
 (() => {
-  const emailLink = document.querySelector('[data-copy-email]');
-  const toast = document.getElementById('emailCopyToast');
-  if (!emailLink || !toast) return;
+  const copyButtons = [...document.querySelectorAll('[data-copy-contact]')];
+  const toast = document.getElementById('contactCopyToast');
+  if (!copyButtons.length || !toast) return;
   let toastTimer = 0;
   const copyText = async (value) => {
     if (navigator.clipboard?.writeText && window.isSecureContext) {
@@ -63,19 +63,25 @@
     input.remove();
     if (!copied) throw new Error('Clipboard unavailable');
   };
-  emailLink.addEventListener('click', async (event) => {
-    event.preventDefault();
-    try {
-      await copyText(emailLink.dataset.copyEmail || emailLink.textContent.trim());
-      toast.hidden = false;
-      toast.classList.add('is-visible');
-      if (toastTimer) window.clearTimeout(toastTimer);
-      toastTimer = window.setTimeout(() => {
-        toast.classList.remove('is-visible');
-        window.setTimeout(() => { toast.hidden = true; }, 220);
-      }, 2000);
-    } catch (error) {
-      console.warn('[Portfolio] Could not copy the email address.', error);
-    }
+  const showToast = (message) => {
+    toast.textContent = message;
+    toast.hidden = false;
+    toast.classList.add('is-visible');
+    if (toastTimer) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      toast.classList.remove('is-visible');
+      window.setTimeout(() => { toast.hidden = true; }, 220);
+    }, 2000);
+  };
+  copyButtons.forEach((button) => {
+    button.addEventListener('click', async () => {
+      try {
+        await copyText(button.dataset.copyContact || '');
+        showToast(button.dataset.copyMessage || '연락처가 복사되었습니다');
+      } catch (error) {
+        console.warn('[Portfolio] Could not copy the contact detail.', error);
+        showToast('복사하지 못했습니다. 다시 시도해 주세요.');
+      }
+    });
   });
 })();

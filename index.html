@@ -278,24 +278,27 @@
             <p class="scene-index">06 <span>SEOUL</span></p>
             <div class="contact-page-layout">
               <div class="contact-page-heading">
-                <p class="scene-kicker">STUDIO / CONTACT</p>
-                <h2 id="pageContactTitle">CONTACT</h2>
+                <p class="scene-kicker">ENDING CREDIT</p>
+                <h2 id="pageContactTitle">LET'S CONNECT</h2>
                 <p>앞으로의 이야기를 함께 써내려가고 싶습니다.</p>
               </div>
-              <div class="contact-details">
-                <a href="tel:01028377994"><span>PHONE</span><strong>010-2837-7994</strong></a>
-                <a href="mailto:sdj9511@gmail.com" data-copy-email="sdj9511@gmail.com"><span>E-MAIL</span><strong>sdj9511@gmail.com</strong></a>
-                <a href="https://www.instagram.com/dongjjun__11/" target="_blank" rel="noreferrer"><span>INSTAGRAM</span><strong>@dongjjun__11</strong></a>
+              <div class="contact-card" role="group" aria-label="연락 수단">
+                <button class="contact-method" type="button" data-copy-contact="010-2837-7994" data-copy-message="전화번호가 복사되었습니다" aria-label="전화번호 복사">
+                  <span class="contact-method__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.62 2.63a2 2 0 0 1-.45 2.11L8 9.74a16 16 0 0 0 6 6l1.28-1.28a2 2 0 0 1 2.11-.45c.85.29 1.73.5 2.63.62A2 2 0 0 1 22 16.92Z"/></svg></span>
+                  <span class="contact-method__text"><span>PHONE</span><strong>010-2837-7994</strong></span>
+                  <span class="contact-method__hint" aria-hidden="true">COPY</span>
+                </button>
+                <button class="contact-method" type="button" data-copy-contact="sdj9511@gmail.com" data-copy-message="이메일 주소가 복사되었습니다" aria-label="이메일 주소 복사">
+                  <span class="contact-method__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span>
+                  <span class="contact-method__text"><span>E-MAIL</span><strong>sdj9511@gmail.com</strong></span>
+                  <span class="contact-method__hint" aria-hidden="true">COPY</span>
+                </button>
+                <a class="contact-method" href="https://www.instagram.com/dongjjun__11" target="_blank" rel="noopener noreferrer" aria-label="인스타그램 새 탭에서 열기">
+                  <span class="contact-method__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="18" cy="6" r=".8" fill="currentColor" stroke="none"/></svg></span>
+                  <span class="contact-method__text"><span>INSTAGRAM</span><strong>@dongjjun__11</strong></span>
+                  <span class="contact-method__hint" aria-hidden="true">OPEN ↗</span>
+                </a>
               </div>
-              <form class="contact-form" id="contactForm" data-recipient="sdj9511@gmail.com">
-                <label><span>NAME</span><input name="name" autocomplete="name" required placeholder="SHIN DONG JUN"></label>
-                <label><span>EMAIL</span><input name="email" type="email" autocomplete="email" required placeholder="dony195@naver.com"></label>
-                <label class="contact-form-message"><span>MESSAGE</span><textarea name="message" rows="3" required placeholder="한 걸음 한 걸음, 성실히 성장하겠습니다!&#10;많은 관심 부탁드립니다. 감사합니다!"></textarea></label>
-                <div class="contact-form-footer">
-                  <p class="contact-form-status" id="contactFormStatus" aria-live="polite"></p>
-                  <button type="submit">SEND MESSAGE <span aria-hidden="true">↗</span></button>
-                </div>
-              </form>
             </div>
           </section>
         </div>
@@ -324,7 +327,7 @@
     </nav>
   </main>
   <button class="back-to-top-button" id="backToTopButton" type="button" aria-label="인트로 첫 화면으로 돌아가기">↑ BACK TO TOP</button>
-  <div class="email-copy-toast" id="emailCopyToast" role="status" aria-live="polite" hidden>이메일 주소가 복사되었습니다</div>
+  <div class="contact-copy-toast" id="contactCopyToast" role="status" aria-live="polite" hidden>연락처가 복사되었습니다</div>
   <audio id="siteBgm" preload="auto"></audio>
 </body>
 </html>
