@@ -82,8 +82,6 @@
   let pendingCameraDirection = 0;
   let wheelGestureTimer = 0;
   let wheelGestureDelta = 0;
-  let finalCityVisited = false;
-  let returnMessageVisible = false;
   const cameraProgressMax = 7;
   const clamp01 = (value) => Math.max(0, Math.min(1, value));
   const smoothstep = (start, end, value) => {
@@ -384,18 +382,7 @@
     const newYorkTitleVisible = cityVisibility > .12 && cityPosition < .5;
     document.body.classList.toggle('new-york-title-sequence', newYorkTitleVisible);
 
-    if (cameraReady && progress >= 5.85 && progress <= 6.25) finalCityVisited = true;
-    if (progress < .08 && cameraTarget < .5) finalCityVisited = false;
-    const showReturnMessage = finalCityVisited && cameraMotionDirection > 0 && progress >= 6.12;
-    if (showReturnMessage !== returnMessageVisible) {
-      returnMessageVisible = showReturnMessage;
-      portfolioHeading.classList.toggle('return-message', showReturnMessage);
-      document.body.classList.toggle('return-message-visible', showReturnMessage);
-      portfolioHeading.setAttribute('aria-label', showReturnMessage ? '“SEE YOU AGAIN”' : 'PORTFOLIO');
-      firstLine.textContent = showReturnMessage ? '“SEE YOU AGAIN”' : 'PORT';
-      secondLine.textContent = showReturnMessage ? '' : 'FOLIO';
-    }
-
+    document.body.classList.toggle('outro-exit-active', cameraReady && progress >= 6.12);
     const showOutroCredits = cameraReady && cameraMotionDirection > 0 && progress >= 6.92;
     const outroWasActive = document.body.classList.contains('outro-credits-active');
     if (showOutroCredits !== outroWasActive) {
