@@ -138,8 +138,13 @@
   const prevButton = section.querySelector('[data-coverflow-prev]');
   const nextButton = section.querySelector('[data-coverflow-next]');
   const indexNavigation = section.querySelector('[data-coverflow-indexes]');
+  const pagePrevButton = section.querySelector('[data-coverflow-page-prev]');
+  const pageNextButton = section.querySelector('[data-coverflow-page-next]');
+  const pageCurrentOutput = section.querySelector('[data-coverflow-page-current]');
+  const pageTotalOutput = section.querySelector('[data-coverflow-page-total]');
   const currentOutput = section.querySelector('[data-coverflow-current]');
   const totalOutput = section.querySelector('[data-coverflow-total]');
+  const INDEX_PAGE_SIZE = 10;
   const adminTools = section.querySelector('[data-archive-admin-tools]');
   const adminStatus = section.querySelector('[data-archive-admin-status]');
   const addButton = section.querySelector('[data-archive-add]');
@@ -588,7 +593,13 @@
   const renderIndexButtons = () => {
     if (!indexNavigation) return;
     const fragment = document.createDocumentFragment();
-    indexButtons = visibleCards.map((item, index) => {
+    const pageCount = Math.max(1, Math.ceil(visibleCards.length / INDEX_PAGE_SIZE));
+    const pageIndex = Math.min(pageCount - 1, Math.floor(activeIndex / INDEX_PAGE_SIZE));
+    const pageStart = pageIndex * INDEX_PAGE_SIZE;
+    const pageEnd = Math.min(visibleCards.length, pageStart + INDEX_PAGE_SIZE);
+    indexButtons = Array(visibleCards.length).fill(null);
+    for (let index = pageStart; index < pageEnd; index += 1) {
+      const item = visibleCards[index];
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'coverflow-index';
@@ -597,9 +608,13 @@
       button.setAttribute('aria-pressed', 'false');
       button.addEventListener('click', () => moveTo(index));
       fragment.append(button);
-      return button;
-    });
+      indexButtons[index] = button;
+    }
     indexNavigation.replaceChildren(fragment);
+    if (pageCurrentOutput) pageCurrentOutput.textContent = pad(pageIndex + 1);
+    if (pageTotalOutput) pageTotalOutput.textContent = pad(pageCount);
+    if (pagePrevButton) pagePrevButton.disabled = pageIndex <= 0;
+    if (pageNextButton) pageNextButton.disabled = pageIndex >= pageCount - 1;
   };
   const normalizeDistance = (position) => {
     const count = visibleCards.length;
@@ -663,6 +678,7 @@
     clearPendingCarouselWheel();
     stopPreviews();
     activeIndex = (nextIndex + visibleCards.length) % visibleCards.length;
+    renderIndexButtons();
     updateCarousel();
     const active = visibleCards[activeIndex];
     if (active?.element.matches(':hover')) previewCard(active);
@@ -1411,6 +1427,15 @@
   filterButtons.forEach((button) => button.addEventListener('click', () => setFilter(button.dataset.archiveFilter || 'all')));
   prevButton?.addEventListener('click', () => moveTo(activeIndex - 1));
   nextButton?.addEventListener('click', () => moveTo(activeIndex + 1));
+  pagePrevButton?.addEventListener('click', () => {
+    const pageIndex = Math.floor(activeIndex / INDEX_PAGE_SIZE);
+    if (pageIndex > 0) moveTo((pageIndex - 1) * INDEX_PAGE_SIZE);
+  });
+  pageNextButton?.addEventListener('click', () => {
+    const pageIndex = Math.floor(activeIndex / INDEX_PAGE_SIZE);
+    const nextPageStart = (pageIndex + 1) * INDEX_PAGE_SIZE;
+    if (nextPageStart < visibleCards.length) moveTo(nextPageStart);
+  });
   addButton?.addEventListener('click', () => adminMode && isAdminUser && renderEditor());
   authButton?.addEventListener('click', async () => {
     if (!currentUser) { renderAuthForm(); return; }
@@ -1537,6 +1562,7 @@
   const refreshWhenActive = () => {
     if (!section.hidden && section.classList.contains('is-active')) {
       activeIndex = 0;
+      renderIndexButtons();
       updateCarousel();
       requestAnimationFrame(updateCarousel);
     } else stopPreviews();

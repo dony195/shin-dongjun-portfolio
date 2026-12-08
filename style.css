@@ -2016,6 +2016,12 @@ body.paris-cinema-active .paris-cinema-scrim::after { transform: scaleY(1); }
 .coverflow-index { position: relative; display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 50%; background: transparent; color: rgba(245,243,237,.53); font: 400 8px/1 var(--mono); cursor: pointer; transition: color .24s ease, border-color .24s ease, background .24s ease; }
 .coverflow-index:hover, .coverflow-index.is-active { border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.1); color: #fff; }
 .coverflow-index:focus-visible { outline: 1px solid rgba(255,255,255,.86); outline-offset: 2px; }
+.coverflow-page-nav { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 2px; padding-inline: 5px; border-left: 1px solid rgba(255,255,255,.14); border-right: 1px solid rgba(255,255,255,.14); color: rgba(245,243,237,.58); font: 400 8px/1 var(--mono); letter-spacing: .08em; }
+.coverflow-page-nav button { display: grid; width: 20px; height: 24px; place-items: center; padding: 0; border: 0; background: transparent; color: rgba(245,243,237,.82); font: 300 17px/1 "Manrope", sans-serif; cursor: pointer; transition: color .2s ease, opacity .2s ease; }
+.coverflow-page-nav button:hover { color: var(--accent); }
+.coverflow-page-nav button:disabled { opacity: .3; cursor: default; }
+.coverflow-page-nav__status { display: inline-flex; align-items: center; gap: 3px; min-width: 28px; justify-content: center; }
+.coverflow-page-nav__status span:nth-child(2) { color: rgba(245,243,237,.34); }
 
 @media (max-width: 760px) {
   .paris-video-frame { top: 50%; width: min(88vw, 680px); }
@@ -2035,6 +2041,8 @@ body.paris-cinema-active .paris-cinema-scrim::after { transform: scaleY(1); }
   .coverflow-index { width: 25px; height: 25px; flex-basis: 25px; font-size: 7px; }
   .coverflow-arrow { gap: 4px; font-size: 8px; }
   .coverflow-counter { font-size: 8px; }
+  .coverflow-page-nav { gap: 0; padding-inline: 3px; }
+  .coverflow-page-nav button { width: 17px; }
   .swiss-project__info { align-items: start; flex-direction: column; gap: 6px; padding-top: 12px; }
   .swiss-project__category { font-size: 7px; }
 }
@@ -2900,6 +2908,13 @@ body.new-york-title-mode .portfolio-window {
   .scene-page--featured .paris-project-category { display: block; font-size: 8px; }
 }
 @media (max-width: 400px) {
+  .scene-page--archive .swiss-coverflow-controls { gap: 3px; padding-inline: 6px; }
+  .scene-page--archive .coverflow-indexes { max-width: 34vw; }
+  .scene-page--archive .coverflow-arrow { gap: 3px; font-size: 7px; letter-spacing: .06em; }
+  .scene-page--archive .coverflow-arrow span:not([aria-hidden]) { display: none; }
+  .scene-page--archive .coverflow-counter { margin-inline: 1px; font-size: 7px; }
+  .scene-page--archive .coverflow-page-nav { padding-inline: 2px; }
+  .scene-page--archive .coverflow-page-nav button { width: 15px; }
   .scene-page--featured .paris-project-copy { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); column-gap: 9px; }
   .scene-page--featured .paris-project-copy h2 { font-size: 26px; }
   .scene-page--featured .paris-project-role { font-size: 9px; }
